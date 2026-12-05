@@ -25,8 +25,6 @@ function described(files) {
   return lines.map((l) => JSON.parse(l));
 }
 
-// passed compares each case's result. A result is {problems, file?: Buffer} for one data set, or
-// {results: [...]} for a batch.
 function passed(kind, results, wants) {
   const files = [];
   const collect = (r) => {
@@ -74,8 +72,6 @@ async function safe(run) {
   }
 }
 
-// main runs one candidate on one part: setup imports the library, prepare(case) decodes the case once and gives
-// the call that is timed. kind is "fill", "stream" or "batch".
 export async function main({ part, kind, text, setup, prepare }) {
   const mem = process.env.GEARBENCH_MEM === "1";
   globalThis.gc();
