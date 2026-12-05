@@ -40,7 +40,7 @@ type Part struct {
 
 var (
 	stream  = sync.OnceValue(large.Stream)
-	batches = sync.OnceValue(func() []map[string]any { return large.Batches(filepath.Join("..", "..")) })
+	batches = sync.OnceValue(large.Batches)
 )
 
 func none(map[string]any) bool { return false }

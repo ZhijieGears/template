@@ -25,6 +25,11 @@ func open(data []byte) (*pkg, error) {
 	}
 	p := &pkg{files: map[string][]byte{}}
 	for _, f := range z.File {
+		if strings.HasSuffix(f.Name, "/") {
+			// A folder entry, which some ZIP tools write, is not a part (ISO/IEC 29500-2 6.2.2 part names end in a
+			// segment).
+			continue
+		}
 		r, err := f.Open()
 		if err != nil {
 			return nil, err

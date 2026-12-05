@@ -95,7 +95,11 @@ func Stream() []map[string]any {
 
 // Batches turns every case of the three fill case files that makes a file into one request of Batch copies of its
 // data set; each result must be the case's own. Numbers stay json.Number, as the Gear reads them (1.10 stays 1.10).
-func Batches(root string) []map[string]any {
+func Batches() []map[string]any {
+	root, err := Root()
+	if err != nil {
+		panic(err)
+	}
 	var out []map[string]any
 	for _, f := range []struct{ file, op string }{{"fill-docx.json", "fillDocx"}, {"fill-xlsx.json", "fillXlsx"}, {"fill-pptx.json", "fillPptx"}} {
 		b, err := os.ReadFile(filepath.Join(root, "tests", "cases", f.file))
@@ -129,4 +133,21 @@ func Batches(root string) []map[string]any {
 		}
 	}
 	return out
+}
+
+func Root() (string, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	for {
+		if _, err := os.Stat(filepath.Join(dir, "gear.yaml")); err == nil {
+			return dir, nil
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			return "", fmt.Errorf("no gear.yaml above the working directory")
+		}
+		dir = up
+	}
 }

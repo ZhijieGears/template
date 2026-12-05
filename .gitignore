@@ -2,3 +2,5 @@
 *.test
 # Python bytecode that tests/make/make.py leaves behind.
 __pycache__/
+# Packages bench/native installs with npm ci.
+node_modules/

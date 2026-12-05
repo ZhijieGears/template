@@ -1,0 +1,11 @@
+{
+  "name": "template-native-bench",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "docxtemplater": "3.71.1",
+    "easy-template-x": "8.1.1",
+    "pizzip": "3.3.0",
+    "xlsx-template": "1.4.7"
+  }
+}
