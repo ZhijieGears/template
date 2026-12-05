@@ -2,8 +2,67 @@
 
 package gen
 
+import (
+	"context"
+)
+
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
+	// FillDocx implements fillDocx operation.
+	//
+	// Fills the body, headers, footers, footnotes, endnotes and comments, text boxes included.
+	// Placeholders take the run formatting of the tag; "\n" in a value becomes a line break and "\t" a
+	// tab. Sections repeat or show runs, paragraphs, table rows and tables as the info section says. An
+	// image tag becomes an inline picture in its place, sized by the Image object. Repeated drawings get
+	// distinct drawing IDs.
+	//
+	// POST /docx/fill
+	FillDocx(ctx context.Context, req *FillRequest) (*FillResponse, error)
+	// FillPptx implements fillPptx operation.
+	//
+	// Fills the text of every slide and its notes: shapes, groups and tables. Placeholders take the run
+	// formatting of the tag; "\n" in a value becomes a line break. Sections repeat or show runs,
+	// paragraphs, table rows and shapes as the info section says; repeated shapes get distinct shape IDs
+	// and sit where the template shape sits. An image tag must be the whole text of its shape: the shape
+	// becomes a picture at the shape's position, with the shape's size unless the Image object gives one.
+	//
+	// POST /pptx/fill
+	FillPptx(ctx context.Context, req *FillRequest) (*FillResponse, error)
+	// FillXlsx implements fillXlsx operation.
+	//
+	// Fills cell text in every worksheet. A cell whose whole text is one placeholder takes the value's
+	// type: a JSON number becomes a number cell (its JSON text as written, so formats such as dates
+	// apply), true and false a boolean cell, anything else a string cell; a string is always a string,
+	// even when it starts with "=". Every other filled cell is a string. Row sections repeat or show whole
+	// rows and may nest; the rows are written as a stream, so a section over a long list costs memory for
+	// the output, not for a model of the sheet. Everything that points at rows follows them as rows are
+	// inserted (the way Excel moves references when rows are inserted): formulas in every sheet, defined
+	// names, merged cells, conditional formatting and its formulas, data validations, hyperlinks,
+	// autofilters, tables, chart series, pivot cache sources, drawing anchors and comments. A reference
+	// from a repeated row to a row of the same section points into the same repetition; a range that
+	// covers a section's rows from outside it grows to cover every repetition; a single cell outside the
+	// section that points into it gets the first repetition. Merged cells and hyperlinks inside a repeated
+	// row are repeated with it. A range left with no rows, or a cell reference into a section repeated
+	// zero times, becomes #REF!. Formulas keep their text, lose their cached values and are recalculated
+	// when the workbook opens (calcPr fullCalcOnLoad; the calculation chain is removed). Styles, column
+	// widths, row heights, conditional formats and number formats stay as in the template.
+	//
+	// POST /xlsx/fill
+	FillXlsx(ctx context.Context, req *FillRequest) (*FillResponse, error)
+	// RenderText implements renderText operation.
+	//
+	// Renders the template language of the info section in full Mustache form: unescaped tags, partials
+	// taken from the request (a partial that is not there gives nothing, as Mustache says; nothing is ever
+	// read from anywhere else) and delimiter changes. Standalone tags take their line with them as
+	// Mustache says. With escape html, values from {{name}} have & < > " ' escaped; with none, nothing is
+	// escaped.
+	//
+	// POST /text/render
+	RenderText(ctx context.Context, req *TextRequest) (*TextResponse, error)
+	// NewError creates *ProblemStatusCode from error returned by handler.
+	//
+	// Used for common default response.
+	NewError(ctx context.Context, err error) *ProblemStatusCode
 }
 
 // Server implements http server based on OpenAPI v3 specification and

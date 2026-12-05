@@ -2,9 +2,158 @@ openapi: 3.0.3
 info:
   title: template
   version: 0.1.0
+  description: |
+    Fills Office Open XML templates (Word docx, Excel xlsx, PowerPoint pptx; ISO/IEC 29500, ECMA-376) and renders
+    text templates, each with one or more data sets: one template, many documents. Templates are untrusted input:
+    nothing in a template can read a file, the environment or the network, or run code, and every render runs
+    under limits.
+
+    One template language serves all four operations: Mustache (the Mustache specification v1.4.3,
+    https://github.com/mustache/spec), whose tags only name data fields, with one addition and no lambdas.
+      {{name}}               the value of a field; dotted names (a.b.c) walk into objects; {{.}} is the current item.
+                             Names are looked up through the stack of sections from the innermost out, as Mustache
+                             does. A missing field or null gives nothing; a string gives itself; a number gives its
+                             JSON text exactly as sent (1.10 stays 1.10: numbers are never converted to binary
+                             floating point); true and false give "true" and "false"; an object or array is a
+                             problem (value).
+      {{#name}}...{{/name}}  shown once for a true value (anything but false, null, a missing field, "" and []),
+                             with an object pushed on the stack; repeated for each item of a non-empty list.
+      {{^name}}...{{/name}}  shown when the value is false, null, missing, "" or [].
+      {{#name=v}}...{{/name}}, {{^name=v}}...{{/name}}
+                             the addition: shown when the field's text (as {{name}} would give it) equals (does not
+                             equal) v. A template never computes a condition: anything to be decided is decided
+                             beforehand and passed as a field.
+      {{! comment }}         nothing.
+      {{%name}}              (docx, pptx) an image: the field is an Image object.
+    Only renderText has {{{name}}} and {{&name}} (unescaped), partials {{>name}} and delimiter changes {{=<% %>=}};
+    in Office templates values always go in as text, so {{{name}}} and {{&name}} are the same as {{name}}, and
+    partials and delimiter changes are a problem (tag). Data never becomes template, markup, a field code or a
+    formula: a value is inserted as text after the template is parsed, so "{{x}}", "<w:p>", "=HYPERLINK(...)" and
+    a field instruction in a value all come out as those characters.
+
+    Office templates: a tag may be split over several runs with different formatting (as Word saves after edits);
+    the tag takes the formatting of its first character, and so does its value. Where the opening and the closing
+    tag of a section sit decides what repeats or shows:
+      same paragraph (docx, pptx) or same cell (xlsx): the text between them.
+      different cells of one table row (docx, pptx): the row.
+      different paragraphs, rows, tables or shapes: every paragraph, table row or shape (pptx) from the one
+      holding the opening tag to the one holding the closing tag, both included, at the innermost level that
+      holds them both. A paragraph left with nothing but the section tag is dropped, unless it is the only
+      paragraph of its table cell, text box or shape.
+      different rows of a sheet (xlsx): the rows from the one holding the opening tag to the one holding the closing
+      tag, both included.
+    Opening and closing tags must nest; a closing tag names the field of its opening tag ({{/name}}, also for
+    {{#name=v}}).
+
+    Files travel in the request and the response as base64. Every package is opened under the limits file_bytes,
+    unpacked_bytes, parts and ratio against hostile files (the office Gear's rules: valid OPC part names, no
+    document type declaration in any XML part, sizes checked as declared and as inflated); no part is ever fetched
+    from outside the package and external relationships are copied, never followed.
+
+    Every render (one data set) runs under the limits iterations (section repetitions and partial expansions),
+    depth (nesting of sections and partials), output_bytes (bytes written: text, or the parts of a package before
+    compression) and time_ms. All limits are set by the Gear's configuration (gear.yaml config limits, gearkit's
+    serve --config FILE); a render that passes one stops and its result carries the problem instead of a file or
+    text. The time budget of the request (Gear-Timeout) bounds the whole request.
   license:
     name: Apache-2.0
-paths: {}
+paths:
+  /docx/fill:
+    post:
+      operationId: fillDocx
+      summary: Fill a Word template with each data set
+      description: |
+        Fills the body, headers, footers, footnotes, endnotes and comments, text boxes included. Placeholders take
+        the run formatting of the tag; "\n" in a value becomes a line break and "\t" a tab. Sections repeat or show
+        runs, paragraphs, table rows and tables as the info section says. An image tag becomes an inline picture
+        in its place, sized by the Image object. Repeated drawings get distinct drawing IDs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FillRequest'}
+      responses:
+        '200':
+          description: One result per data set, in order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FillResponse'}
+        default: {$ref: '#/components/responses/Problem'}
+  /xlsx/fill:
+    post:
+      operationId: fillXlsx
+      summary: Fill an Excel template with each data set, streaming the rows
+      description: |
+        Fills cell text in every worksheet. A cell whose whole text is one placeholder takes the value's type: a
+        JSON number becomes a number cell (its JSON text as written, so formats such as dates apply), true and false
+        a boolean cell, anything else a string cell; a string is always a string, even when it starts with "=".
+        Every other filled cell is a string. Row sections repeat or show whole rows and may nest; the rows are
+        written as a stream, so a section over a long list costs memory for the output, not for a model of the
+        sheet. Everything that points at rows follows them as rows are inserted (the way Excel moves references
+        when rows are inserted): formulas in every sheet, defined names, merged cells, conditional formatting and
+        its formulas, data validations, hyperlinks, autofilters, tables, chart series, pivot cache sources,
+        drawing anchors and comments. A reference from a repeated row to a row of the same section points into the
+        same repetition; a range that covers a section's rows from outside it grows to cover every repetition; a
+        single cell outside the section that points into it gets the first repetition. Merged cells and hyperlinks
+        inside a repeated row are repeated with it. A range left with no rows, or a cell reference into a section
+        repeated zero times, becomes #REF!. Formulas keep their text, lose their cached values and are recalculated
+        when the workbook opens (calcPr fullCalcOnLoad; the calculation chain is removed). Styles, column widths,
+        row heights, conditional formats and number formats stay as in the template.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FillRequest'}
+      responses:
+        '200':
+          description: One result per data set, in order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FillResponse'}
+        default: {$ref: '#/components/responses/Problem'}
+  /pptx/fill:
+    post:
+      operationId: fillPptx
+      summary: Fill a PowerPoint template with each data set
+      description: |
+        Fills the text of every slide and its notes: shapes, groups and tables. Placeholders take the run
+        formatting of the tag; "\n" in a value becomes a line break. Sections repeat or show runs, paragraphs,
+        table rows and shapes as the info section says; repeated shapes get distinct shape IDs and sit where the
+        template shape sits. An image tag must be the whole text of its shape: the shape becomes a picture at the
+        shape's position, with the shape's size unless the Image object gives one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FillRequest'}
+      responses:
+        '200':
+          description: One result per data set, in order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FillResponse'}
+        default: {$ref: '#/components/responses/Problem'}
+  /text/render:
+    post:
+      operationId: renderText
+      summary: Render an untrusted text template with each data set
+      description: |
+        Renders the template language of the info section in full Mustache form: unescaped tags, partials taken
+        from the request (a partial that is not there gives nothing, as Mustache says; nothing is ever read from
+        anywhere else) and delimiter changes. Standalone tags take their line with them as Mustache says. With
+        escape html, values from {{name}} have & < > " ' escaped; with none, nothing is escaped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TextRequest'}
+      responses:
+        '200':
+          description: One result per data set, in order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TextResponse'}
+        default: {$ref: '#/components/responses/Problem'}
 components:
   responses:
     Problem:
@@ -26,3 +175,106 @@ components:
           type: boolean
           description: True when the same request may succeed later (unavailable, timed out); false when it never will
         detail: {type: string}
+    DataSets:
+      type: array
+      minItems: 1
+      maxItems: 1000
+      description: The data sets, one result each; a field's value is any JSON value
+      items:
+        type: object
+        additionalProperties: true
+    FillRequest:
+      type: object
+      required: [template, data]
+      properties:
+        template:
+          type: string
+          maxLength: 140000000
+          description: The template file in base64 (at most 100 MiB; the configured file_bytes limits it further)
+        data: {$ref: '#/components/schemas/DataSets'}
+    FillResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items: {$ref: '#/components/schemas/FileResult'}
+    FileResult:
+      type: object
+      required: [problems]
+      properties:
+        problems:
+          type: array
+          description: Empty when the file was made; a problem with the template is in every result
+          items: {$ref: '#/components/schemas/RenderProblem'}
+        file: {type: string, description: The filled document in base64, when there are no problems}
+    TextRequest:
+      type: object
+      required: [template, data]
+      properties:
+        template: {type: string, maxLength: 16777216, description: The template (the configured template_bytes limits it with the partials)}
+        partials:
+          type: object
+          additionalProperties: {type: string, maxLength: 16777216}
+          description: The partials by name
+        escape:
+          type: string
+          enum: [html, none]
+          default: html
+        data: {$ref: '#/components/schemas/DataSets'}
+    TextResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items: {$ref: '#/components/schemas/TextResult'}
+    TextResult:
+      type: object
+      required: [problems]
+      properties:
+        problems:
+          type: array
+          description: Empty when the text was made; a problem with the template is in every result
+          items: {$ref: '#/components/schemas/RenderProblem'}
+        text: {type: string, description: The rendered text, when there are no problems}
+    RenderProblem:
+      type: object
+      required: [code]
+      properties:
+        code: {$ref: '#/components/schemas/ProblemCode'}
+        part: {type: string, description: The part of the package it is in, for example /word/document.xml}
+        tag: {type: string, description: 'The tag as written in the template, for example {{#items}}'}
+    ProblemCode:
+      type: string
+      description: |
+        The template file: not_package: not base64, not a ZIP file, or a ZIP file without [Content_Types].xml.
+        encrypted: a password-protected document (an OLE compound file holding an EncryptedPackage stream). legacy:
+        a binary Office file (an OLE compound file). kind: a package of another kind than the operation takes.
+        too_large: larger than file_bytes, or parts declaring or inflating to more than unpacked_bytes; for
+        renderText, a template and partials longer than template_bytes. too_many_parts: more ZIP entries than parts.
+        ratio: a part inflating to more than ratio times its compressed size. part_name: a ZIP entry name that is not
+        a valid OPC part name or repeats another. dtd: an XML part with a document type declaration. malformed: a
+        damaged ZIP entry, XML that does not parse, or a required part or relationship missing.
+        The template: tag: a tag that does not parse ({{ without }}, an empty name, a bad delimiter change) or is
+        not allowed where it is (a partial or delimiter change in an Office template, an image tag in xlsx or not
+        alone in its pptx shape). section: a section never closed, a closing tag that does not match the open
+        section, or a section whose opening and closing tags sit where nothing can repeat (one inside a table and
+        the other outside it, in two different text boxes, shapes of two different slides).
+        The data (only the result of that data set): value: an object or array where text is wanted. image: an
+        image field that is not an Image object with a PNG, JPEG or GIF picture. char: a value with a character XML
+        cannot hold (control characters other than tab, line feed and carriage return). iterations, depth,
+        output_bytes, time: the render passed that limit; output_bytes also when a sheet would pass 1048576 rows.
+      x-extensible-enum: [not_package, encrypted, legacy, kind, too_large, too_many_parts, ratio, part_name, dtd, malformed, tag, section, value, image, char, iterations, depth, output_bytes, time]
+    Image:
+      type: object
+      description: |
+        The value of an image field (not checked by the contract, since data is free JSON): data is the picture in
+        base64 (PNG, JPEG or GIF); width and height are its size in CSS pixels (1/96 inch). Without both, a docx
+        picture takes the picture's own pixel size (scaled to the one given, keeping the aspect ratio) and a pptx
+        picture the template shape's size.
+      required: [data]
+      properties:
+        data: {type: string}
+        width: {type: integer, minimum: 1, maximum: 100000}
+        height: {type: integer, minimum: 1, maximum: 100000}

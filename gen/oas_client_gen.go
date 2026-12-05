@@ -4,8 +4,20 @@ package gen
 
 import (
 	"context"
+	"io"
 	"net/url"
 	"strings"
+	"time"
+
+	"github.com/go-faster/errors"
+	ht "github.com/ogen-go/ogen/http"
+	"github.com/ogen-go/ogen/otelogen"
+	"github.com/ogen-go/ogen/uri"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/metric"
+	semconv "go.opentelemetry.io/otel/semconv/v1.39.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 func trimTrailingSlashes(u *url.URL) {
@@ -15,6 +27,57 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// FillDocx invokes fillDocx operation.
+	//
+	// Fills the body, headers, footers, footnotes, endnotes and comments, text boxes included.
+	// Placeholders take the run formatting of the tag; "\n" in a value becomes a line break and "\t" a
+	// tab. Sections repeat or show runs, paragraphs, table rows and tables as the info section says. An
+	// image tag becomes an inline picture in its place, sized by the Image object. Repeated drawings get
+	// distinct drawing IDs.
+	//
+	// POST /docx/fill
+	FillDocx(ctx context.Context, request *FillRequest) (*FillResponse, error)
+	// FillPptx invokes fillPptx operation.
+	//
+	// Fills the text of every slide and its notes: shapes, groups and tables. Placeholders take the run
+	// formatting of the tag; "\n" in a value becomes a line break. Sections repeat or show runs,
+	// paragraphs, table rows and shapes as the info section says; repeated shapes get distinct shape IDs
+	// and sit where the template shape sits. An image tag must be the whole text of its shape: the shape
+	// becomes a picture at the shape's position, with the shape's size unless the Image object gives one.
+	//
+	// POST /pptx/fill
+	FillPptx(ctx context.Context, request *FillRequest) (*FillResponse, error)
+	// FillXlsx invokes fillXlsx operation.
+	//
+	// Fills cell text in every worksheet. A cell whose whole text is one placeholder takes the value's
+	// type: a JSON number becomes a number cell (its JSON text as written, so formats such as dates
+	// apply), true and false a boolean cell, anything else a string cell; a string is always a string,
+	// even when it starts with "=". Every other filled cell is a string. Row sections repeat or show whole
+	// rows and may nest; the rows are written as a stream, so a section over a long list costs memory for
+	// the output, not for a model of the sheet. Everything that points at rows follows them as rows are
+	// inserted (the way Excel moves references when rows are inserted): formulas in every sheet, defined
+	// names, merged cells, conditional formatting and its formulas, data validations, hyperlinks,
+	// autofilters, tables, chart series, pivot cache sources, drawing anchors and comments. A reference
+	// from a repeated row to a row of the same section points into the same repetition; a range that
+	// covers a section's rows from outside it grows to cover every repetition; a single cell outside the
+	// section that points into it gets the first repetition. Merged cells and hyperlinks inside a repeated
+	// row are repeated with it. A range left with no rows, or a cell reference into a section repeated
+	// zero times, becomes #REF!. Formulas keep their text, lose their cached values and are recalculated
+	// when the workbook opens (calcPr fullCalcOnLoad; the calculation chain is removed). Styles, column
+	// widths, row heights, conditional formats and number formats stay as in the template.
+	//
+	// POST /xlsx/fill
+	FillXlsx(ctx context.Context, request *FillRequest) (*FillResponse, error)
+	// RenderText invokes renderText operation.
+	//
+	// Renders the template language of the info section in full Mustache form: unescaped tags, partials
+	// taken from the request (a partial that is not there gives nothing, as Mustache says; nothing is ever
+	// read from anywhere else) and delimiter changes. Standalone tags take their line with them as
+	// Mustache says. With escape html, values from {{name}} have & < > " ' escaped; with none, nothing is
+	// escaped.
+	//
+	// POST /text/render
+	RenderText(ctx context.Context, request *TextRequest) (*TextResponse, error)
 }
 
 // Client implements OAS client.
@@ -54,4 +117,363 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// FillDocx invokes fillDocx operation.
+//
+// Fills the body, headers, footers, footnotes, endnotes and comments, text boxes included.
+// Placeholders take the run formatting of the tag; "\n" in a value becomes a line break and "\t" a
+// tab. Sections repeat or show runs, paragraphs, table rows and tables as the info section says. An
+// image tag becomes an inline picture in its place, sized by the Image object. Repeated drawings get
+// distinct drawing IDs.
+//
+// POST /docx/fill
+func (c *Client) FillDocx(ctx context.Context, request *FillRequest) (*FillResponse, error) {
+	res, err := c.sendFillDocx(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendFillDocx(ctx context.Context, request *FillRequest) (res *FillResponse, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("fillDocx"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/docx/fill"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, FillDocxOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/docx/fill"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeFillDocxRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeFillDocxResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// FillPptx invokes fillPptx operation.
+//
+// Fills the text of every slide and its notes: shapes, groups and tables. Placeholders take the run
+// formatting of the tag; "\n" in a value becomes a line break. Sections repeat or show runs,
+// paragraphs, table rows and shapes as the info section says; repeated shapes get distinct shape IDs
+// and sit where the template shape sits. An image tag must be the whole text of its shape: the shape
+// becomes a picture at the shape's position, with the shape's size unless the Image object gives one.
+//
+// POST /pptx/fill
+func (c *Client) FillPptx(ctx context.Context, request *FillRequest) (*FillResponse, error) {
+	res, err := c.sendFillPptx(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendFillPptx(ctx context.Context, request *FillRequest) (res *FillResponse, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("fillPptx"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/pptx/fill"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, FillPptxOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/pptx/fill"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeFillPptxRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeFillPptxResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// FillXlsx invokes fillXlsx operation.
+//
+// Fills cell text in every worksheet. A cell whose whole text is one placeholder takes the value's
+// type: a JSON number becomes a number cell (its JSON text as written, so formats such as dates
+// apply), true and false a boolean cell, anything else a string cell; a string is always a string,
+// even when it starts with "=". Every other filled cell is a string. Row sections repeat or show whole
+// rows and may nest; the rows are written as a stream, so a section over a long list costs memory for
+// the output, not for a model of the sheet. Everything that points at rows follows them as rows are
+// inserted (the way Excel moves references when rows are inserted): formulas in every sheet, defined
+// names, merged cells, conditional formatting and its formulas, data validations, hyperlinks,
+// autofilters, tables, chart series, pivot cache sources, drawing anchors and comments. A reference
+// from a repeated row to a row of the same section points into the same repetition; a range that
+// covers a section's rows from outside it grows to cover every repetition; a single cell outside the
+// section that points into it gets the first repetition. Merged cells and hyperlinks inside a repeated
+// row are repeated with it. A range left with no rows, or a cell reference into a section repeated
+// zero times, becomes #REF!. Formulas keep their text, lose their cached values and are recalculated
+// when the workbook opens (calcPr fullCalcOnLoad; the calculation chain is removed). Styles, column
+// widths, row heights, conditional formats and number formats stay as in the template.
+//
+// POST /xlsx/fill
+func (c *Client) FillXlsx(ctx context.Context, request *FillRequest) (*FillResponse, error) {
+	res, err := c.sendFillXlsx(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendFillXlsx(ctx context.Context, request *FillRequest) (res *FillResponse, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("fillXlsx"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/xlsx/fill"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, FillXlsxOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/xlsx/fill"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeFillXlsxRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeFillXlsxResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// RenderText invokes renderText operation.
+//
+// Renders the template language of the info section in full Mustache form: unescaped tags, partials
+// taken from the request (a partial that is not there gives nothing, as Mustache says; nothing is ever
+// read from anywhere else) and delimiter changes. Standalone tags take their line with them as
+// Mustache says. With escape html, values from {{name}} have & < > " ' escaped; with none, nothing is
+// escaped.
+//
+// POST /text/render
+func (c *Client) RenderText(ctx context.Context, request *TextRequest) (*TextResponse, error) {
+	res, err := c.sendRenderText(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendRenderText(ctx context.Context, request *TextRequest) (res *TextResponse, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("renderText"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.URLTemplateKey.String("/text/render"),
+	}
+	otelAttrs = append(otelAttrs, c.cfg.Attributes...)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, RenderTextOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/text/render"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeRenderTextRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer func() {
+		// Drain the body to EOF before closing, so the underlying
+		// connection can be reused by the Transport regardless of the
+		// response status code. See https://github.com/ogen-go/ogen/issues/1670.
+		_, _ = io.Copy(io.Discard, body)
+		_ = body.Close()
+	}()
+
+	stage = "DecodeResponse"
+	result, err := decodeRenderTextResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }
