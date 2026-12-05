@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/ZhijieGears/template/bench/excelize"
@@ -30,27 +31,29 @@ type Candidate struct {
 type Part struct {
 	Name       string
 	File       string
-	Generate   func() []map[string]any
+	Select     func(c map[string]any) bool
+	Input      []string
 	Candidates []Candidate
+	Generate   func() []map[string]any
 	Check      func(got any, k map[string]any) bool
 }
 
-var root = filepath.Join("..", "..")
-
 var (
 	stream  = sync.OnceValue(large.Stream)
-	batches = sync.OnceValue(func() []map[string]any { return large.Batches(root) })
+	batches = sync.OnceValue(func() []map[string]any { return large.Batches(filepath.Join("..", "..")) })
 )
+
+func none(map[string]any) bool { return false }
 
 var Parts = []Part{
 	{Name: "docx 模板填充", File: "fill-docx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillDocx}}},
 	{Name: "xlsx 模板填充", File: "fill-xlsx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillXlsx}}},
-	{Name: "xlsx 大数据流式写", Generate: stream, Check: checkStream, Candidates: []Candidate{
+	{Name: "xlsx 大数据流式写", File: "fill-xlsx.json", Select: none, Generate: stream, Check: checkStream, Candidates: []Candidate{
 		{Name: Own, Footprint: "own", Run: own.FillXlsx},
 		{Name: "excelize", Footprint: "excelize", Run: excelize.Fill, Same: true},
 	}},
 	{Name: "pptx 模板填充", File: "fill-pptx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillPptx}}},
-	{Name: "批量生成", Generate: batches, Check: checkBatch, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.Batch}}},
+	{Name: "批量生成", File: "fill-docx.json", Select: none, Generate: batches, Check: checkBatch, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.Batch}}},
 	{Name: "文本模板沙箱渲染", File: "render-text.json", Check: checkText, Candidates: []Candidate{
 		{Name: Own, Footprint: "own", Run: own.RenderText},
 		{Name: "cbroglie/mustache", Footprint: "mustache", Run: mustache.Render, Same: true},
@@ -77,9 +80,6 @@ func (p Part) OwnIndex() int {
 }
 
 func (p Part) Cases(root string) ([]map[string]any, error) {
-	if p.Generate != nil {
-		return p.Generate(), nil
-	}
 	b, err := os.ReadFile(filepath.Join(root, "tests", "cases", p.File))
 	if err != nil {
 		return nil, err
@@ -90,10 +90,19 @@ func (p Part) Cases(root string) ([]map[string]any, error) {
 	if err := decode(b, &f); err != nil {
 		return nil, fmt.Errorf("%s: %w", p.File, err)
 	}
-	if len(f.Cases) == 0 {
-		return nil, fmt.Errorf("%s: no cases in %s", p.Name, p.File)
+	var out []map[string]any
+	for _, c := range f.Cases {
+		if p.Select == nil || p.Select(c) {
+			out = append(out, c)
+		}
 	}
-	return f.Cases, nil
+	if p.Generate != nil {
+		out = append(out, p.Generate()...)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("%s: no cases in %s and none generated", p.Name, p.File)
+	}
+	return out, nil
 }
 
 func (p Part) Passes(c Candidate, k map[string]any) (pass bool) {
@@ -102,7 +111,24 @@ func (p Part) Passes(c Candidate, k map[string]any) (pass bool) {
 			pass = false
 		}
 	}()
-	return p.Check(c.Run(k), k)
+	if p.Check != nil {
+		return p.Check(c.Run(k), k)
+	}
+	b, err := json.Marshal(c.Run(k))
+	if err != nil {
+		return false
+	}
+	var got any
+	if err := json.Unmarshal(b, &got); err != nil {
+		return false
+	}
+	want := map[string]any{}
+	for f, v := range k {
+		if f != "params" && f != "note" && !slices.ContainsFunc(p.Input, func(in string) bool { return strings.Split(in, ":")[0] == f }) {
+			want[f] = v
+		}
+	}
+	return reflect.DeepEqual(got, want)
 }
 
 // decode keeps numbers as their JSON text (json.Number), as the Gear reads data: 1.10 stays 1.10.
