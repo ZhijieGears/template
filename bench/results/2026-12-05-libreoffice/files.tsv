@@ -1,0 +1,29 @@
+00-fill-docx.docx	placeholders: a number keeps its JSON text, true is true, a missing field is nothing
+01-fill-docx.docx	tags split over runs are joined; the value takes the formatting of the tag's first character
+02-fill-docx.docx	data stays text: markup, a tag, a field instruction and a formula come out as characters; tab and line feed become w:tab and w:br
+03-fill-docx.docx	a section over paragraphs shows them for a true value; the paragraphs holding only the tags go
+04-fill-docx.docx	an inverted section shows for false; the same template, a second data set of the batch
+05-fill-docx.docx	an empty string is false
+06-fill-docx.docx	an equality section compares the field's text with the value
+07-fill-docx.docx	an inverted equality section shows when the text differs
+08-fill-docx.docx	a list repeats paragraphs, each item pushed on the stack; {{.}} is the item
+09-fill-docx.docx	an empty list shows nothing
+10-fill-docx.docx	tags in two cells of one row repeat the row
+11-fill-docx.docx	sections nest: paragraphs and a table repeat per group, rows per item
+12-fill-docx.docx	a section over a paragraph and a table repeats both at the level that holds them
+13-fill-docx.docx	an image tag becomes an inline picture, its height from the aspect ratio
+14-fill-docx.docx	a repeated picture is stored once and each drawing gets its own ID; without a size it takes the picture's pixels
+15-fill-docx.docx	headers and footers are filled
+16-fill-docx.docx	comments give nothing; {{{x}}} and {{&x}} are plain values in Office templates
+35-fill-xlsx.xlsx	a row section repeats its rows; numbers and booleans keep their type, a string starting with = stays a string; formulas, merged cells, conditional formats, validations, names, the table and the other sheet follow the rows; the calculation chain goes
+36-fill-xlsx.xlsx	zero items remove the rows; a range left without rows becomes #REF!
+37-fill-xlsx.xlsx	row sections nest; a reference from a repetition stays in it, a range from outside covers all; a section inside one cell repeats text
+42-fill-pptx.pptx	shapes and notes are filled; paragraphs repeat; a line feed becomes a:br
+43-fill-pptx.pptx	tags in two cells of one row repeat the row
+44-fill-pptx.pptx	an image shape becomes a picture at the shape's place and size
+45-fill-pptx.pptx	a picture with a width takes its height from the aspect ratio
+46-fill-pptx.pptx	a placeholder shape without a position of its own keeps the layout's: the picture fills the placeholder
+47-fill-pptx.pptx	a section over shapes shows them
+48-fill-pptx.pptx	a section over shapes hides them
+49-fill-pptx.pptx	repeated shapes get new IDs
+51-stream.xlsx	20000 rows through one row section

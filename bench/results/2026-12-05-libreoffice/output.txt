@@ -1,0 +1,32 @@
+LibreOffice 26.2.6.3 620(Build:3)
+
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/00-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/00-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/01-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/01-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/02-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/02-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/03-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/03-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/04-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/04-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/05-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/05-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/06-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/06-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/07-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/07-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/08-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/08-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/09-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/09-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/10-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/10-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/11-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/11-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/12-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/12-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/13-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/13-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/14-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/14-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/15-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/15-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/16-fill-docx.docx as a Writer document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/16-fill-docx.pdf using filter : writer_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/35-fill-xlsx.xlsx as a Calc document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/35-fill-xlsx.pdf using filter : calc_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/36-fill-xlsx.xlsx as a Calc document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/36-fill-xlsx.pdf using filter : calc_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/37-fill-xlsx.xlsx as a Calc document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/37-fill-xlsx.pdf using filter : calc_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/42-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/42-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/43-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/43-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/44-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/44-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/45-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/45-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/46-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/46-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/47-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/47-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/48-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/48-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/49-fill-pptx.pptx as a Impress document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/49-fill-pptx.pdf using filter : impress_pdf_Export
+convert /tmp/claude-1000/s/650667376903/scratchpad/template/lo/in/51-stream.xlsx as a Calc document -> /tmp/claude-1000/s/650667376903/scratchpad/template/lo/out/51-stream.pdf using filter : calc_pdf_Export
+opened 29 files, 0 failed
