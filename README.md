@@ -1,10 +1,36 @@
 # template
 
 - 契约：[`contract/openapi.yaml`](contract/openapi.yaml)；清单：[`gear.yaml`](gear.yaml)。
-- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项（`a_text:a` 把用例的 `a_text` 放进那一项的 `a`），其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。`note` 是用例的说明，不参与比较。同一组 `params` 的用例合成一批发出，超过契约里那个字段的 `maxItems` 时分成几批。
+- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`），由 `SPEC_DIR=<Mustache 规范 v1.4.3 的 specs 目录> python3 -I tests/make/make.py` 生成（只用标准库）：Office 模板在脚本里一个部件一个部件写出来，期望的结果照写进去的内容手写，不来自任何填充程序；`render-text.json` 先放规范 v1.4.3 的 interpolation、sections、inverted、comments、partials、delimiters 六个文件的全部用例（[mustache/spec](https://github.com/mustache/spec) 的 v1.4.3 标签，期望照抄规范），再放这个 Gear 自己的。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项，`note` 说明这个用例测什么，其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。
+- 填出的文件按内容比，不按字节：用例里每个文件写成 `internal/describe` 读出的样子（docx 的正文段落与各故事、图形 ID、域；xlsx 的单元格类型与值、合并、超链接、条件格式、验证、定义名、表；pptx 每个形状的文本、表格、图片与 ID、备注；都带排好序的部件名），测试与对比程序读回输出再比。
+- 安全输入都在用例里：DTD 与外部实体、压缩炸弹、不是 ZIP、给错了格式的包（工作簿交给 fillDocx）、数据里的标记与公式（原样成为文字）、控制字符、不是图片的图片、自己包含自己的局部模板、超过迭代、深度与输出限额的模板与数据；时间限额与模板大小的限额在 `gear_test.go` 里用配置测。
 - Go：`github.com/ZhijieGears/template`；`template.New(数据目录, 配置)` 实现生成的 `gen.Handler`，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。
-- 单独运行：`gear-template serve --socket PATH` 或 `--port N`，有数据时加 `--data DIR`，有模型时加 `--models DIR`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
-- 加载单位（数据包、原始文件、模型与从代码或数据建出来的东西）在 `New` 里登记进 `gearkit.Units`，默认启动时加载，配置的 `lazy` 改成第一次用到时；测试在两种方式下各跑一遍。数据包与原始文件的构建程序在 `data/`：`go run ./data/build`（用法见 gearkit 的 README）。
+- 单独运行：`gear-template serve --socket PATH` 或 `--port N`，配置用 `--config FILE`；`/healthz`、`/manifest` 与 `Gear-Timeout` 头来自 [gearkit](https://github.com/ZhijieGears/gearkit)。
+- 没有加载单位：每个操作只用请求里的模板与数据，不从代码或数据建任何东西。
+
+## 操作
+
+| 操作 | 路径 | 做什么 |
+| --- | --- | --- |
+| `fillDocx` | `/docx/fill` | 填 Word 模板：占位、跨段落与表格行的节、相等节、图片；正文、页眉页脚、脚注尾注、批注都填 |
+| `fillXlsx` | `/xlsx/fill` | 填 Excel 模板：行节按数据重复，单值的单元格按类型写，公式、合并、条件格式、验证、定义名、表与图表的引用跟着行走；整行流式写出 |
+| `fillPptx` | `/pptx/fill` | 填 PowerPoint 模板：幻灯片与备注的文本框、表格，节重复段落、表格行与形状，图片换掉整个形状 |
+| `renderText` | `/text/render` | 渲染纯文本模板：Mustache 规范 v1.4.3（不含 lambda）加相等节，带局部模板，HTML 转义可关 |
+
+每个操作一个请求带一份模板与 1 到 1000 份数据，每份数据各出一个结果（这就是“一份模板、多份数据的批量生成”）。模板语言、各种位置上的节重复什么、问题怎样报写在契约的 `info.description` 与各个操作里。
+
+沙箱：模板只能读给它的数据，不能调用函数、读文件或联网；条件只写字段名（`{{#字段}}`、`{{#字段=值}}`），要判断的事在数据里先算好。限额防不可信的模板与数据，都由 gear.yaml 的 `config` 的 `limits` 配置（默认值与范围在那里）：
+
+| 限额 | 管什么 |
+| --- | --- |
+| `file_bytes`、`unpacked_bytes`、`parts`、`ratio` | 打开模板包：文件大小、解压后的总大小、ZIP 条目数、单个部件的压缩比 |
+| `template_bytes` | 文本模板连同局部模板的字节数 |
+| `iterations` | 一次渲染（一份数据）里节的重复与局部模板的展开次数 |
+| `depth` | 一次渲染里节与局部模板的嵌套深度（局部模板的递归也算） |
+| `output_bytes` | 一次渲染写出的字节（文本，或压缩前的各部件）；xlsx 超过 1048576 行也算 |
+| `time_ms` | 一次渲染的时间；请求的 `Gear-Timeout` 管整个请求 |
+
+超过限额的那份数据的结果带上问题、不出文件，别的数据照常。
 
 功能目录分给这个 Gear 的功能：
 
@@ -14,11 +40,13 @@
 - 一份模板、多份数据的批量生成
 - 模板语言沙箱渲染
 
-每个功能做到了哪一步、依据哪些标准与法规、五类候选找到了什么、比过哪些、选了哪个：[`candidates.yaml`](candidates.yaml)（写法见 devkit 的 README）。
+每个功能做到了哪一步、依据哪些标准、五类候选找到了什么、比过哪些、选了哪个：[`candidates.yaml`](candidates.yaml)（写法见 devkit 的 README）。
 
 ## 候选与选择
 
-用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。`bench/compare/parts.go` 列出每个部分的用例与 Go 的对比程序跑的候选（还在竞争、有的用例不过的写 `Same: true`；用例要靠程序生成的——太大不便提交，或由参数造出来——写 `Generate`，生成的接在文件里的用例之后；结果不能按 JSON 原样比的——像素、有损编码——写 `Check`，代替原样比较），别的语言按原生方式量的候选列在 `bench/native.yaml`。
+六个部分都还在比（`candidates.yaml` 里状态是进行中），自己的实现用例全过。找到的现成实现大多不能原样跑这里的用例：模板语言是带表达式的 Jinja2、Liquid、Go text/template、C# 或 JEXL，与“条件只写字段名”冲突；或者只做占位替换、只能从空白写、停止维护、要另起 JVM 或 .NET 服务。语义最接近的 docxtemplater（docx、pptx、批量）与 xlsx-template 要 Node.js 的原生基准，还没定。文本渲染与 cbroglie/mustache 比（它没有任何限额，自己包含自己的局部模板会让进程崩溃），xlsx 大数据流式写与 excelize 的 StreamWriter 比。读数、每个候选没选的理由与五类找到的候选见 `candidates.yaml`。
+
+用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。`bench/compare/parts.go` 列出每个部分的用例与 Go 的对比程序跑的候选（还在竞争、有的用例不过的写 `Same: true`）；“xlsx 大数据流式写”（20000 行）与“批量生成”（三个用例文件里每个出文件的用例各配 100 份数据为一个请求）的用例由 `bench/large` 生成；每个部分的结果都读回成 `internal/describe` 的样子再比。
 
 ## 版本
 

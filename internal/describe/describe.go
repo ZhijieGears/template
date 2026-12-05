@@ -562,9 +562,14 @@ func (s *story) shapes(tree *ops.Node) []any {
 			}
 			out = append(out, map[string]any{"text": paras})
 		case c.Is(nsP, "pic"):
+			img := s.partOf(c.Find(nsA, "blip")[0].Attr(nsR, "embed"))
 			x := c.Path(nsP, "spPr").Child(nsA, "xfrm")
-			out = append(out, map[string]any{"picture": fmt.Sprintf("%s %s,%s %sx%s",
-				s.partOf(c.Find(nsA, "blip")[0].Attr(nsR, "embed")),
+			if x == nil {
+				ph := c.Path(nsP, "nvPicPr", "nvPr").Child(nsP, "ph")
+				out = append(out, map[string]any{"picture": fmt.Sprintf("%s placeholder %s %s", img, ph.Attr("", "type"), ph.Attr("", "idx"))})
+				break
+			}
+			out = append(out, map[string]any{"picture": fmt.Sprintf("%s %s,%s %sx%s", img,
 				x.Child(nsA, "off").Attr("", "x"), x.Child(nsA, "off").Attr("", "y"),
 				x.Child(nsA, "ext").Attr("", "cx"), x.Child(nsA, "ext").Attr("", "cy"))})
 		case c.Is(nsP, "grpSp"):

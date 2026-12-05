@@ -203,6 +203,9 @@ func (s *Server) handleFillDocxRequest(args [0]string, argsEscaped bool, w http.
 // paragraphs, table rows and shapes as the info section says; repeated shapes get distinct shape IDs
 // and sit where the template shape sits. An image tag must be the whole text of its shape: the shape
 // becomes a picture at the shape's position, with the shape's size unless the Image object gives one.
+// A placeholder shape with no position of its own (it takes it from the slide layout) becomes a
+// picture placeholder of the same type and index: the picture fills the layout's placeholder, whatever
+// size the Image object gives.
 //
 // POST /pptx/fill
 func (s *Server) handleFillPptxRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {

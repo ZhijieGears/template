@@ -120,7 +120,9 @@ paths:
         formatting of the tag; "\n" in a value becomes a line break. Sections repeat or show runs, paragraphs,
         table rows and shapes as the info section says; repeated shapes get distinct shape IDs and sit where the
         template shape sits. An image tag must be the whole text of its shape: the shape becomes a picture at the
-        shape's position, with the shape's size unless the Image object gives one.
+        shape's position, with the shape's size unless the Image object gives one. A placeholder shape with no
+        position of its own (it takes it from the slide layout) becomes a picture placeholder of the same type and
+        index: the picture fills the layout's placeholder, whatever size the Image object gives.
       requestBody:
         required: true
         content:
@@ -258,11 +260,13 @@ components:
         damaged ZIP entry, XML that does not parse, or a required part or relationship missing.
         The template: tag: a tag that does not parse ({{ without }}, an empty name, a bad delimiter change) or is
         not allowed where it is (a partial or delimiter change in an Office template, an image tag in xlsx or not
-        alone in its pptx shape). section: a section never closed, a closing tag that does not match the open
-        section, or a section whose opening and closing tags sit where nothing can repeat (one inside a table and
-        the other outside it, in two different text boxes, shapes of two different slides).
+        alone in its pptx shape). section: a section never closed (each part is a template of its own, so a section
+        cannot run from one slide, header or footnote into another), a closing tag that does not match the open
+        section, or a section whose opening and closing tags sit where no repetition can span (the choice and the
+        fallback of one drawing, two text boxes of one drawing).
         The data (only the result of that data set): value: an object or array where text is wanted. image: an
-        image field that is not an Image object with a PNG, JPEG or GIF picture. char: a value with a character XML
+        image field that is not an Image object with a PNG, JPEG or GIF picture (judged by the picture's header,
+        which also gives its pixel size; the rest of the picture is copied as sent). char: a value with a character XML
         cannot hold (control characters other than tab, line feed and carriage return). iterations, depth,
         output_bytes, time: the render passed that limit; output_bytes also when a sheet would pass 1048576 rows.
       x-extensible-enum: [not_package, encrypted, legacy, kind, too_large, too_many_parts, ratio, part_name, dtd, malformed, tag, section, value, image, char, iterations, depth, output_bytes, time]

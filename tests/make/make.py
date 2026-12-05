@@ -291,6 +291,11 @@ def fill_pptx():
     cases.append(case("a picture with a width takes its height from the aspect ratio", t, {"pic": dict(IMG, width=40)},
                       pfile([{"shapes": [{"picture": "/ppt/media/image-tpl1.png 100,200 381000x190500"}], "ids": ["1", "2"]}],
                             parts)))
+    t = pptx([([shape(2, [["{{%pic}}"]], None, {"type": "pic", "idx": "1"})], None)])
+    cases.append(case("a placeholder shape without a position of its own keeps the layout's: the picture fills the "
+                      "placeholder", t, {"pic": dict(IMG, width=40)},
+                      pfile([{"shapes": [{"picture": "/ppt/media/image-tpl1.png placeholder pic 1"}], "ids": ["1", "2"]}],
+                            parts)))
     t = pptx([([shape(2, [["{{#vip}}VIP"]]), shape(3, [["Gold{{/vip}}"]]), shape(4, [["Always"]])], None)])
     cases.append(case("a section over shapes shows them", t, {"vip": True},
                       pfile([{"shapes": [{"text": ["VIP"]}, {"text": ["Gold"]}, {"text": ["Always"]}], "ids": ["1", "2", "3", "4"]}])))

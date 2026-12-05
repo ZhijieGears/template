@@ -187,13 +187,17 @@ def dpara(*runs):
     return "<a:p>" + "".join(out) + "</a:p>"
 
 
-def shape(sid, paras, xfrm=(0, 0, 100, 100)):
-    """A text shape: paras are DrawingML paragraphs, each a list of runs for dpara."""
-    x, y, cx, cy = xfrm
+def shape(sid, paras, xfrm=(0, 0, 100, 100), ph=None):
+    """A text shape: paras are DrawingML paragraphs, each a list of runs for dpara; xfrm None leaves the position to
+    the layout, as a placeholder (ph, the attributes of p:ph) does."""
     body = "".join(dpara(*p) for p in paras)
-    return (f'<p:sp><p:nvSpPr><p:cNvPr id="{sid}" name="Shape {sid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
-            f'<p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm></p:spPr>'
-            f'<p:txBody><a:bodyPr/><a:lstStyle/>{body}</p:txBody></p:sp>')
+    nv = "<p:nvPr/>" if ph is None else "<p:nvPr><p:ph " + " ".join(f'{k}="{v}"' for k, v in ph.items()) + "/></p:nvPr>"
+    sp = "<p:spPr/>"
+    if xfrm is not None:
+        x, y, cx, cy = xfrm
+        sp = f'<p:spPr><a:xfrm><a:off x="{x}" y="{y}"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm></p:spPr>'
+    return (f'<p:sp><p:nvSpPr><p:cNvPr id="{sid}" name="Shape {sid}"/><p:cNvSpPr/>{nv}</p:nvSpPr>'
+            f'{sp}<p:txBody><a:bodyPr/><a:lstStyle/>{body}</p:txBody></p:sp>')
 
 
 def ptable(sid, rows):

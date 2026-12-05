@@ -90,17 +90,6 @@ func pptxImage(t *pkgTemplate, o *output, part string) func(r *treeRender, sp *N
 		if err != nil {
 			return err
 		}
-		xfrm := sp.Path(NsP, "spPr").Child(NsA, "xfrm")
-		x, y := xfrm.Child(NsA, "off").Attr("", "x"), xfrm.Child(NsA, "off").Attr("", "y")
-		if x == "" {
-			x, y = "0", "0"
-		}
-		fw, _ := strconv.ParseInt(xfrm.Child(NsA, "ext").Attr("", "cx"), 10, 64)
-		fh, _ := strconv.ParseInt(xfrm.Child(NsA, "ext").Attr("", "cy"), 10, 64)
-		if fw <= 0 || fh <= 0 {
-			fw, fh = int64(p.pxW)*emuPerPixel, int64(p.pxH)*emuPerPixel
-		}
-		cx, cy := p.size(fw, fh)
 		id := sp.Path(NsP, "nvSpPr").Child(NsP, "cNvPr").Attr("", "id")
 		if r.ids.used[id] || id == "" {
 			id = strconv.Itoa(r.ids.take())
@@ -109,10 +98,37 @@ func pptxImage(t *pkgTemplate, o *output, part string) func(r *treeRender, sp *N
 		}
 		name := sp.Path(NsP, "nvSpPr").Child(NsP, "cNvPr").Attr("", "name")
 		pp, ap := sp.Prefix, prefixOr(sp, NsA, "a")
+		xfrm := sp.Path(NsP, "spPr").Child(NsA, "xfrm")
+		ph := sp.Path(NsP, "nvSpPr", "nvPr").Child(NsP, "ph")
+		nvPr, spPr := "<"+pp+":nvPr/>", ""
+		if xfrm == nil && ph != nil {
+			// A placeholder without its own xfrm takes position and size from the layout's placeholder of the same
+			// type and idx; a pic carrying the ph does the same (ISO/IEC 29500-1 19.3.1.36 ph).
+			nvPr = "<" + pp + ":nvPr><" + pp + ":ph"
+			for _, a := range ph.Attrs {
+				if a.Prefix == "" && a.Local != "xmlns" {
+					nvPr += " " + a.Local + `="` + escapeAttr(a.Value) + `"`
+				}
+			}
+			nvPr += "/></" + pp + ":nvPr>"
+			spPr = "<" + pp + ":spPr/>"
+		} else {
+			x, y := xfrm.Child(NsA, "off").Attr("", "x"), xfrm.Child(NsA, "off").Attr("", "y")
+			if x == "" {
+				x, y = "0", "0"
+			}
+			fw, _ := strconv.ParseInt(xfrm.Child(NsA, "ext").Attr("", "cx"), 10, 64)
+			fh, _ := strconv.ParseInt(xfrm.Child(NsA, "ext").Attr("", "cy"), 10, 64)
+			if fw <= 0 || fh <= 0 {
+				fw, fh = int64(p.pxW)*emuPerPixel, int64(p.pxH)*emuPerPixel
+			}
+			cx, cy := p.size(fw, fh)
+			spPr = "<" + pp + ":spPr><" + ap + ":xfrm><" + ap + `:off x="` + x + `" y="` + y + `"/><` + ap + `:ext cx="` + strconv.FormatInt(cx, 10) + `" cy="` + strconv.FormatInt(cy, 10) + `"/></` + ap + ":xfrm><" + ap + `:prstGeom prst="rect"><` + ap + ":avLst/></" + ap + ":prstGeom></" + pp + ":spPr>"
+		}
 		r.out.WriteString("<" + pp + ":pic" + nsDecl(sp, NsA, ap, o.ns(NsA)) + nsDecl(sp, NsR, "r", o.relNS()) + ">" +
-			"<" + pp + ":nvPicPr><" + pp + `:cNvPr id="` + id + `" name="` + escapeAttr(name) + `"/><` + pp + ":cNvPicPr><" + ap + `:picLocks noChangeAspect="1"/></` + pp + ":cNvPicPr><" + pp + ":nvPr/></" + pp + ":nvPicPr>" +
+			"<" + pp + ":nvPicPr><" + pp + `:cNvPr id="` + id + `" name="` + escapeAttr(name) + `"/><` + pp + ":cNvPicPr><" + ap + `:picLocks noChangeAspect="1"/></` + pp + ":cNvPicPr>" + nvPr + "</" + pp + ":nvPicPr>" +
 			"<" + pp + ":blipFill><" + ap + `:blip ` + prefixOr(sp, NsR, "r") + `:embed="` + rid + `"/><` + ap + ":stretch><" + ap + ":fillRect/></" + ap + ":stretch></" + pp + ":blipFill>" +
-			"<" + pp + ":spPr><" + ap + ":xfrm><" + ap + `:off x="` + x + `" y="` + y + `"/><` + ap + `:ext cx="` + strconv.FormatInt(cx, 10) + `" cy="` + strconv.FormatInt(cy, 10) + `"/></` + ap + ":xfrm><" + ap + `:prstGeom prst="rect"><` + ap + ":avLst/></" + ap + ":prstGeom></" + pp + ":spPr></" + pp + ":pic>")
+			spPr + "</" + pp + ":pic>")
 		return r.account()
 	}
 }

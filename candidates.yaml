@@ -1,8 +1,201 @@
 # The record of launchpad docs/platform/gears.md section 2.3, in the fields of devkit's README (candidates.yaml).
 lang: go
 functions:
-  "docx 模板填充：占位、循环表格、条件段落、图片（条件用规则书的表达式格式）": []
-  "xlsx 模板填充：公式、样式、条件格式、大数据流式写": []
-  "pptx 模板填充": []
-  "一份模板、多份数据的批量生成": []
-  "模板语言沙箱渲染": []
+  "docx 模板填充：占位、循环表格、条件段落、图片（条件用规则书的表达式格式）":
+  - part: docx 模板填充
+    status: 进行中
+    note: 模板语言是 Mustache 规范 v1.4.3（不含 lambda），加上相等节 {{#字段=值}}、{{^字段=值}} 与图片标签 {{%字段}}；条件只写字段名，不写表达式。占位跨 run 拆开也认；节可以在段落内、跨段落、跨表格行（整行重复）；正文、页眉页脚、脚注尾注、批注都填；重复出来的图形 ID 重新编号；包的限额、DTD、压缩炸弹与模板错误报成问题，渲染受迭代、深度、输出大小与时间的限额。比较时各候选填同一批模板与数据，填出的文件按内容比（正文段落、各故事、图形 ID、部件名），不按字节
+    refs:
+    - title: ECMA-376 5th edition（ISO/IEC 29500:2016）Office Open XML，WordprocessingML 段落与 run（Part 1 第 17.3 节）
+      url: https://ecma-international.org/publications-and-standards/standards/ecma-376/
+    - title: ISO/IEC 29500-2 Open Packaging Conventions
+    - title: Mustache 规范 v1.4.3（不含 lambda 的可选模块）
+      url: https://github.com/mustache/spec
+    search:
+      standard: [Open XML SDK]
+      complete: [docxtemplater, poi-tl]
+      used: [docxtemplater, docxtpl, docx-templates]
+      best:
+        go: [JJJJJJack/go-template-docx, lukasjarosch/go-docx]
+        rust: [docx-template]
+        c_cpp: [LibreOffice]
+        python: [docxtpl]
+        java: [poi-tl, docx4j]
+        javascript: [docxtemplater, easy-template-x]
+      new: [JJJJJJack/go-template-docx, benjaminschreck/go-stencil]
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, NuGet, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, uses: [archive/zip、encoding/xml、image（Go 1.27.4 标准库）], cases: 35/35}
+    - {name: docxtemplater, project: 'https://github.com/open-xml-templating/docxtemplater', version: 3.71.1, lang: javascript, license: MIT OR GPL-3.0, fit: {extras: 付费模块（图片、HTML、表格合并、xlsx）, released: '2026-10-15', commits: 72, license_use: project, deploy: Node.js 子进程或服务（pizzip 3.3.0 一个依赖）, vulns: none}, why: 待定：语义最接近（Mustache 的上下文栈，分隔符可以设成 {{ }}，循环跨段落与表格行），应当当差分参照并原生实测；但它要第一个 Node.js 的原生基准，还没有 Gear 这样做过，报告里交维护者定。图片要付费模块}
+    - {name: easy-template-x, project: 'https://github.com/alonrbar/easy-template-x', version: 8.1.1, lang: javascript, license: MIT, fit: {extras: none, released: '2026-11-19', commits: 84, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: 待定：与 docxtemplater 同类（Mustache 式的 {#循环}{/循环}），只做 docx；Node.js 的原生基准定了以后与 docxtemplater 一起测}
+    - {name: docx-templates, project: 'https://github.com/guigrpa/docx-templates', version: 4.15.1, lang: javascript, license: MIT, fit: {extras: 模板里写 JavaScript（+++INS+++、EXEC、FOR 带表达式）, released: '2026-11-24', commits: 9, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: 模板里执行任意 JavaScript：与“条件只写字段名、不写表达式”和沙箱渲染的要求正相反，用例的模板不能原样跑}
+    - {name: Carbone, project: 'https://github.com/carboneio/carbone', version: 3.9.2, lang: javascript, license: Carbone Community License, fit: {extras: odt、xlsx、pptx 与经 LibreOffice 转 PDF, released: '2026-11-12', commits: 24, license_use: none, deploy: Node.js 服务，转换要 LibreOffice, vulns: none}, why: 许可不是开源许可（禁止做成文档生成服务或与它竞争的产品），模板用格式化器的表达式（{d.x:ifEQ(1):show(...)}）}
+    - {name: docxtpl, project: 'https://github.com/elapouya/python-docx-template', version: 0.20.2, lang: python, license: LGPL-2.1-only, fit: {extras: Jinja2 的过滤器与宏、子文档、富文本对象, released: '2025-11-13', commits: 20, license_use: project, deploy: Python 子进程或服务（python-docx、Jinja2、lxml）, vulns: none}, why: 模板语言是 Jinja2：条件是表达式（{%p if a > 1 %}），与要求冲突；Jinja2 的循环不压上下文栈，用例的 Mustache 模板没法机械地改写成它的语法来跑}
+    - {name: poi-tl, project: 'https://github.com/Sayi/poi-tl', version: 1.12.2, lang: java, license: Apache-2.0, fit: {extras: 图表、内嵌文档、SpEL 表达式（可选）, released: '2024-01-25', commits: 31, license_use: project, deploy: 单独的 JVM 服务（Apache POI）, vulns: none}, why: 表格循环要在代码里为每个模板配置渲染策略（LoopRowTableRenderPolicy），标签语法与用例不同（{{?x}} 节、{{@x}} 图片）；最近一次正式发布在 2024-01；还要单独起 JVM 服务}
+    - {name: docx4j, project: 'https://github.com/plutext/docx4j', version: 17.3.7, lang: java, license: Apache-2.0, fit: {extras: OpenDoPE 内容控件绑定 XML 数据、全部部件的读写, released: '2026-11-28', commits: 2071, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: 模板是绑定 XPath 的内容控件（OpenDoPE），条件与循环都是 XPath 表达式，数据要先转成 XML；与“文本占位、只写字段名”的模板不是一类}
+    - {name: Open XML SDK, project: 'https://github.com/dotnet/Open-XML-SDK', version: 3.5.1, lang: csharp, license: MIT, fit: {extras: 强类型读写全部部件, released: '2026-03-18', commits: 86, license_use: project, deploy: 单独的 .NET 服务, vulns: none}, why: 没有模板语言，填充要在它的对象模型上自己写；要另起 .NET 运行时}
+    - {name: JJJJJJack/go-template-docx, project: 'https://github.com/JJJJJJack/go-template-docx', version: v1.4.10, lang: go, license: MIT, fit: {extras: 自定义模板函数、图表, released: '2026-10-15', commits: 13, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: 模板语言是 Go 的 text/template：条件是表达式与函数调用（{{if eq .a "x"}}），与要求冲突；没有迭代、深度与输出的限额；用例的模板不能原样跑}
+    - {name: lukasjarosch/go-docx, project: 'https://github.com/lukasjarosch/go-docx', version: v0.5.0, lang: go, license: MIT, fit: {extras: none, released: '2024-07-31', commits: 0, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: 只做占位替换，没有循环、条件与图片（缺核心功能）；近一年没有提交}
+    - {name: nguyenthenguyen/docx, project: 'https://github.com/nguyenthenguyen/docx', version: v0.0.0-20230621112118-9c8e795a11db, lang: go, license: MIT, fit: {extras: none, released: none, commits: 0, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: 只做字符串替换，没有循环、条件与图片；近一年没有提交}
+    - {name: benjaminschreck/go-stencil, project: 'https://github.com/benjaminschreck/go-stencil', version: v0.1.21, lang: go, license: EPL-2.0, fit: {extras: 内置函数、模板校验, released: '2026-06-20', commits: 50, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: Stencil 语言：条件是表达式、带内置函数（{%if x > 1%}），与要求冲突；2025-07 才建，0.1 版}
+    - {name: unioffice, project: 'https://github.com/unidoc/unioffice', version: v2.15.0, lang: go, license: UniDoc 商业许可, fit: {extras: 全部 Office 部件的读写, released: '2026-11-13', commits: 18, license_use: none, deploy: 进程内 Go，要按量计费的许可密钥, vulns: none}, why: 商业许可，运行要计费的密钥；也没有 Mustache 式的模板语言}
+    - {name: docx-template, project: 'https://github.com/CloudThinkSpace/docx-template', version: 0.2.7, lang: rust, license: 未声明, fit: {extras: none, released: '2025-07-02', commits: 0, license_use: none, deploy: WASM 或单独的服务, vulns: none}, why: 只做占位与图片替换，没有循环与条件；仓库没有许可证}
+    - {name: LibreOffice, project: 'https://github.com/LibreOffice/core', version: 26.8.3, lang: c_cpp, license: MPL-2.0, fit: {extras: 邮件合并、全部格式的渲染与转换, released: '2026-11-09', commits: 10666, license_use: project, deploy: 单独的服务（headless soffice 进程），安装约 500 MB, vulns: none}, why: 邮件合并的字段与数据源要另配，没有循环表格的模板语言；每个文件要起或复用 soffice 进程，按秒计，部署成本与毫秒级的填充明显不相称}
+  "xlsx 模板填充：公式、样式、条件格式、大数据流式写":
+  - part: xlsx 模板填充
+    status: 进行中
+    note: 同一套模板语言写在单元格里：一行里从 {{#x}} 到 {{/x}} 的整行、或跨几行的行块按数据重复；单元格只有一个占位时按值的类型写成数字、布尔或文本；公式、合并单元格、超链接、条件格式、数据验证、定义名、表、图表与批注的引用跟着行移动，计算链去掉并要求打开时重算。比较时各候选填同一批模板，按内容比（单元格的类型与值、合并、超链接、条件格式、验证、定义名、表、部件名）
+    refs:
+    - title: ECMA-376 5th edition（ISO/IEC 29500:2016），SpreadsheetML（Part 1 第 18 节）
+      url: https://ecma-international.org/publications-and-standards/standards/ecma-376/
+    - title: Mustache 规范 v1.4.3
+      url: https://github.com/mustache/spec
+    search:
+      standard: [Open XML SDK]
+      complete: [Jxls]
+      used: [xlsx-template, Jxls]
+      best:
+        go: [excelize, ivahaev/go-xlsx-templater]
+        rust: none
+        c_cpp: none
+        python: [xltpl]
+        java: [Jxls]
+        javascript: [xlsx-template]
+      new: none
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, NuGet, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, uses: [archive/zip、encoding/xml（Go 1.27.4 标准库）], cases: 7/7}
+    - {name: Jxls, project: 'https://github.com/jxlsteam/jxls', version: 3.2.0, lang: java, license: Apache-2.0, fit: {extras: 分组、合并、多表、经 SXSSF 流式写, released: '2026-08-16', commits: 29, license_use: project, deploy: 单独的 JVM 服务（Apache POI）, vulns: none}, why: 命令写在单元格批注里（jx:area、jx:each），条件与取值是 JEXL 表达式，与要求冲突；用例的模板要改写；还要单独起 JVM 服务}
+    - {name: xlsx-template, project: 'https://github.com/optilude/xlsx-template', version: 1.4.7, lang: javascript, license: MIT, fit: {extras: 图片、数组按列展开, released: '2026-01-17', commits: 11, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: 待定：占位只写字段名（${x}、${table:items.x}），行重复只按单个数组，没有条件与跨行的块；要 Node.js 的原生基准（与 docx 部分的 docxtemplater 同一个问题），定了以后在它能表达的用例上测}
+    - {name: xltpl, project: 'https://github.com/zhangyu836/xltpl', version: '0.21', lang: python, license: MIT, fit: {extras: Jinja2 的过滤器, released: '2024-06-04', commits: 0, license_use: project, deploy: Python 子进程或服务（openpyxl、xlrd、Jinja2）, vulns: none}, why: Jinja2 表达式与要求冲突；近一年没有提交}
+    - {name: ClosedXML.Report, project: 'https://github.com/ClosedXML/ClosedXML.Report', version: 0.2.12, lang: csharp, license: MIT, fit: {extras: 分组、汇总、透视, released: '2025-05-22', commits: 0, license_use: project, deploy: 单独的 .NET 服务, vulns: none}, why: 模板是 C# 表达式（{{item.Price * 2}}），与要求冲突；近一年没有提交；要 .NET 运行时}
+    - {name: excelize, project: 'https://github.com/xuri/excelize', version: v2.11.1, lang: go, license: BSD-3-Clause, fit: {extras: 读写全部单元格、样式、图表、透视表, released: '2026-11-02', commits: 147, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: 没有模板语言：行的重复与引用的移动要在它上面自己写，等于重写这个部分；它的流式写在“xlsx 大数据流式写”部分实测}
+    - {name: ivahaev/go-xlsx-templater, project: 'https://github.com/ivahaev/go-xlsx-templater', version: v0.0.0-20200217104802-1394ee35aab8, lang: go, license: MIT, fit: {extras: none, released: none, commits: 0, license_use: project, deploy: 进程内纯 Go（tealeg/xlsx）, vulns: none}, why: 2020 年以后没有提交，依赖的 tealeg/xlsx 已经归档；Handlebars 的模板带助手表达式}
+    - {name: Open XML SDK, project: 'https://github.com/dotnet/Open-XML-SDK', version: 3.5.1, lang: csharp, license: MIT, fit: {extras: 强类型读写全部部件, released: '2026-03-18', commits: 86, license_use: project, deploy: 单独的 .NET 服务, vulns: none}, why: 没有模板语言；要另起 .NET 运行时}
+  - part: xlsx 大数据流式写
+    status: 进行中
+    note: 同一个模板配大数据：标题行、加粗的表头、五列的一个行节、末行，数据 20000 行（数字、文本与要转义的字符）；一个请求一份。比较的是写出的工作表的单元格（类型与值），各候选从同一个模板文件出发
+    refs:
+    - title: ECMA-376 5th edition（ISO/IEC 29500:2016），SpreadsheetML（Part 1 第 18 节）
+      url: https://ecma-international.org/publications-and-standards/standards/ecma-376/
+    search:
+      standard: none
+      complete: [Apache POI]
+      used: [Apache POI, ExcelJS, XlsxWriter]
+      best:
+        go: [excelize]
+        rust: [rust_xlsxwriter]
+        c_cpp: none
+        python: [XlsxWriter]
+        java: [Apache POI]
+        javascript: [ExcelJS]
+      new: none
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, uses: [archive/zip、encoding/xml（Go 1.27.4 标准库）], cases: 1/1}
+    - {name: excelize, project: 'https://github.com/xuri/excelize', version: v2.11.1, lang: go, license: BSD-3-Clause, roles: [measured, reference], fit: {extras: 读写全部单元格、样式、图表、透视表, released: '2026-11-02', commits: 147, license_use: project, deploy: 进程内纯 Go, vulns: none}, cases: 1/1}
+    - {name: rust_xlsxwriter, project: 'https://github.com/jmcnamara/rust_xlsxwriter', version: 0.105.0, lang: rust, license: MIT OR Apache-2.0, fit: {extras: constant_memory 流式写、图表、表格, released: '2026-11-29', commits: 118, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: 只能从空白写，打不开模板：模板里的样式、条件格式、定义名等都要在代码里重建，不是模板填充（缺核心功能）}
+    - {name: XlsxWriter, project: 'https://github.com/jmcnamara/XlsxWriter', version: 3.3.5, lang: python, license: BSD-2-Clause, fit: {extras: constant_memory 流式写、图表, released: '2026-11-29', commits: 54, license_use: project, deploy: Python 子进程或服务, vulns: none}, why: 只能从空白写，打不开模板（同 rust_xlsxwriter）；与 rust_xlsxwriter 同一个作者、同一种设计}
+    - {name: Apache POI, project: 'https://github.com/apache/poi', version: 6.0.0, lang: java, license: Apache-2.0, fit: {extras: SXSSF 流式写、全部 Office 格式, released: '2026-10-22', commits: 828, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: 没有模板语言，SXSSF 只能流式写新行，模板里已有的行之后的部分要自己挪；要单独起 JVM 服务；进程内同类的写法由 excelize 实测代表}
+    - {name: ExcelJS, project: 'https://github.com/exceljs/exceljs', version: 4.4.0, lang: javascript, license: MIT, fit: {extras: 流式读写, released: '2023-10-19', commits: 0, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: 近一年没有提交，最近一次发布在 2023-10；没有模板语言}
+  pptx 模板填充:
+  - part: pptx 模板填充
+    status: 进行中
+    note: 同一套模板语言写在幻灯片与备注的文本框、表格里：段落与 run 的处理同 docx（DrawingML 的 a:p、a:r），节可以重复段落、表格行；图片标签是文本框里唯一的文字时，整个形状换成图片，位置与大小用形状的；每张幻灯片里重复出来的形状 ID 重新编号。不重复整张幻灯片。比较按内容（每个形状的文本、表格、图片、ID 与备注、部件名）
+    refs:
+    - title: ECMA-376 5th edition（ISO/IEC 29500:2016），PresentationML 与 DrawingML（Part 1 第 19、20、21 节）
+      url: https://ecma-international.org/publications-and-standards/standards/ecma-376/
+    - title: Mustache 规范 v1.4.3
+      url: https://github.com/mustache/spec
+    search:
+      standard: [Open XML SDK]
+      complete: [docxtemplater]
+      used: [python-pptx, docxtemplater]
+      best:
+        go: [unioffice]
+        rust: none
+        c_cpp: [LibreOffice]
+        python: [python-pptx, pptx-template]
+        java: [Apache POI]
+        javascript: [docxtemplater]
+      new: none
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, NuGet, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, uses: [archive/zip、encoding/xml、image（Go 1.27.4 标准库）], cases: 8/8}
+    - {name: docxtemplater, project: 'https://github.com/open-xml-templating/docxtemplater', version: 3.71.1, lang: javascript, license: MIT OR GPL-3.0, fit: {extras: 付费模块（图片、重复幻灯片）, released: '2026-10-15', commits: 72, license_use: project, deploy: Node.js 子进程或服务（pizzip 3.3.0 一个依赖）, vulns: none}, why: 待定：免费的核心就填 pptx，语义同 docx 部分；要第一个 Node.js 的原生基准，交维护者定}
+    - {name: python-pptx, project: 'https://github.com/scanny/python-pptx', version: 1.0.2, lang: python, license: MIT, fit: {extras: 从代码生成幻灯片、图表, released: '2024-08-07', commits: 0, license_use: project, deploy: Python 子进程或服务（lxml、Pillow、XlsxWriter）, vulns: none}, why: 没有模板语言，只是对象模型；近一年没有提交}
+    - {name: pptx-template, project: 'https://github.com/m3dev/pptx-template', version: 0.2.9, lang: python, license: Apache-2.0, fit: {extras: 从 CSV 填图表, released: '2019-08-08', commits: 1, license_use: project, deploy: Python 子进程或服务（python-pptx）, vulns: none}, why: 只替换 {字段}，没有循环与条件；PyPI 上最近一次发布在 2019}
+    - {name: Apache POI, project: 'https://github.com/apache/poi', version: 6.0.0, lang: java, license: Apache-2.0, fit: {extras: XSLF 读写幻灯片, released: '2026-10-22', commits: 828, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: 没有模板语言，只是对象模型；要单独起 JVM 服务}
+    - {name: unioffice, project: 'https://github.com/unidoc/unioffice', version: v2.15.0, lang: go, license: UniDoc 商业许可, fit: {extras: 全部 Office 部件的读写, released: '2026-11-13', commits: 18, license_use: none, deploy: 进程内 Go，要按量计费的许可密钥, vulns: none}, why: 商业许可，运行要计费的密钥；没有模板语言}
+    - {name: Open XML SDK, project: 'https://github.com/dotnet/Open-XML-SDK', version: 3.5.1, lang: csharp, license: MIT, fit: {extras: 强类型读写全部部件, released: '2026-03-18', commits: 86, license_use: project, deploy: 单独的 .NET 服务, vulns: none}, why: 没有模板语言；要另起 .NET 运行时}
+    - {name: LibreOffice, project: 'https://github.com/LibreOffice/core', version: 26.8.3, lang: c_cpp, license: MPL-2.0, fit: {extras: 全部格式的渲染与转换, released: '2026-11-09', commits: 10666, license_use: project, deploy: 单独的服务（headless soffice 进程），安装约 500 MB, vulns: none}, why: 演示文稿没有模板填充的功能；每个文件按秒计，部署成本明显不相称}
+  一份模板、多份数据的批量生成:
+  - part: 批量生成
+    status: 进行中
+    note: 一个请求带一份模板与最多 1000 份数据（三种 Office 格式都是），模板只解析一次，每份数据各出一个文件、各带自己的问题；时间限额管整个请求。比较时用三个用例文件里每个出文件的用例，各配 100 份同样的数据为一个请求，每份结果都要等于那个用例的结果；读数按一个请求（100 份）计
+    refs:
+    - title: Mustache 规范 v1.4.3
+      url: https://github.com/mustache/spec
+    search:
+      standard: none
+      complete: [docxtemplater]
+      used: [docxtemplater, docxtpl]
+      best:
+        go: [JJJJJJack/go-template-docx]
+        rust: none
+        c_cpp: [LibreOffice]
+        python: [docxtpl]
+        java: [poi-tl]
+        javascript: [docxtemplater]
+      new: none
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, uses: [archive/zip、encoding/xml、image（Go 1.27.4 标准库）], cases: 27/27}
+    - {name: docxtemplater, project: 'https://github.com/open-xml-templating/docxtemplater', version: 3.71.1, lang: javascript, license: MIT OR GPL-3.0, fit: {extras: 付费模块, released: '2026-10-15', commits: 72, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: 待定：每份数据要新建一个实例、重新读一遍模板的 ZIP；Node.js 的原生基准定了以后与 docx 部分一起测}
+    - {name: docxtpl, project: 'https://github.com/elapouya/python-docx-template', version: 0.20.2, lang: python, license: LGPL-2.1-only, fit: {extras: Jinja2 的过滤器与宏, released: '2025-11-13', commits: 20, license_use: project, deploy: Python 子进程或服务, vulns: none}, why: 同 docx 部分：Jinja2 表达式与要求冲突，用例的模板不能原样跑}
+    - {name: poi-tl, project: 'https://github.com/Sayi/poi-tl', version: 1.12.2, lang: java, license: Apache-2.0, fit: {extras: 图表、内嵌文档, released: '2024-01-25', commits: 31, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: 同 docx 部分：循环要按模板在代码里配置策略，标签语法不同；要单独起 JVM 服务}
+    - {name: JJJJJJack/go-template-docx, project: 'https://github.com/JJJJJJack/go-template-docx', version: v1.4.10, lang: go, license: MIT, fit: {extras: 自定义模板函数, released: '2026-10-15', commits: 13, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: 同 docx 部分：text/template 的表达式与要求冲突，没有限额}
+    - {name: LibreOffice, project: 'https://github.com/LibreOffice/core', version: 26.8.3, lang: c_cpp, license: MPL-2.0, fit: {extras: 邮件合并成多份文件, released: '2026-11-09', commits: 10666, license_use: project, deploy: 单独的服务（headless soffice 进程），安装约 500 MB, vulns: none}, why: 同 docx 部分：没有循环表格的模板语言，每个文件按秒计}
+  模板语言沙箱渲染:
+  - part: 文本模板沙箱渲染
+    status: 进行中
+    note: 纯文本的 Mustache（规范 v1.4.3 的插值、节、反节、注释、局部模板、分隔符，不含 lambda）加相等节；HTML 转义或不转义；数字保留 JSON 原文；一个请求最多 1000 份数据。沙箱：模板只能读给它的数据，不能调用函数、不能读文件；迭代次数、嵌套深度（含局部模板的递归）、输出大小与时间都有限额，可以配置。比较时各候选跑同一批用例：规范的全部用例加上这个 Gear 自己的
+    refs:
+    - title: Mustache 规范 v1.4.3（interpolation、sections、inverted、comments、partials、delimiters）
+      url: https://github.com/mustache/spec
+    search:
+      standard: [mustache (Ruby)]
+      complete: [liquidjs, minijinja]
+      used: [handlebars.js, mustache.js]
+      best:
+        go: [cbroglie/mustache]
+        rust: [minijinja, ramhorns]
+        c_cpp: [kainjow/Mustache, mstch]
+        python: [chevron, pystache]
+        java: [jmustache, mustache.java]
+        javascript: [mustache.js, handlebars.js]
+      new: [upon]
+      sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, RubyGems, GitHub, OSV, kb知识库]
+    candidates:
+    - {own: true, lang: go, uses: [Go 1.27.4 标准库], cases: 149/149}
+    - {name: cbroglie/mustache, project: 'https://github.com/cbroglie/mustache', version: v1.4.2, lang: go, license: MIT, roles: [measured, reference], fit: {extras: lambda、布局模板、从文件读局部模板, released: '2026-08-30', commits: 4, license_use: project, deploy: 进程内纯 Go, vulns: none}, cases: 132/149, why: 没有任何限额：自己包含自己的局部模板会把 Go 的栈撑爆（致命错误，不能 recover，对比程序里只好在 10000 次包含后停下），也没有迭代、输出与时间的限额，在进程里渲染不可信的模板做不到；局部模板每包含一次就重新解析一次}
+    - {name: aymerick/raymond, project: 'https://github.com/aymerick/raymond', version: v2.0.2+incompatible, lang: go, license: MIT, fit: {extras: Handlebars 的助手, released: '2018-03-22', commits: 0, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: 仓库已归档，2018 年以后没有发布（mailgun 的分支也已归档）}
+    - {name: text/template, project: 'https://pkg.go.dev/text/template', version: Go 1.27.4, lang: go, license: BSD-3-Clause, fit: {extras: 函数调用、管道、变量, released: '2026-11-10', commits: 15, license_use: project, deploy: 标准库，进程内, vulns: none}, why: 不是 Mustache：动作是表达式与函数调用，与“只写字段名”冲突；没有迭代、深度与输出的限额}
+    - {name: flosch/pongo2, project: 'https://github.com/flosch/pongo2', version: v6.1.0, lang: go, license: MIT, fit: {extras: Django 模板的过滤器与标签, released: '2026-05-02', commits: 160, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: Django 模板语言，条件是表达式，与要求冲突；用例不能原样跑}
+    - {name: nikolalohinski/gonja, project: 'https://github.com/nikolalohinski/gonja', version: v2.10.0, lang: go, license: MIT, fit: {extras: Jinja2 的过滤器与宏, released: '2026-12-02', commits: 64, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: Jinja2 语言，条件是表达式，与要求冲突}
+    - {name: osteele/liquid, project: 'https://github.com/osteele/liquid', version: v1.9.2, lang: go, license: MIT, fit: {extras: Liquid 的过滤器与标签, released: '2026-08-16', commits: 49, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: Liquid 语言，条件是表达式（{% if a > 1 %}），与要求冲突}
+    - {name: minijinja, project: 'https://github.com/mitsuhiko/minijinja', version: 3.1.0, lang: rust, license: Apache-2.0, fit: {extras: fuel 限额、递归深度限制、Jinja2 的过滤器, released: '2026-11-07', commits: 378, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: 沙箱做得最全（fuel 限额），但语言是 Jinja2：条件是表达式，与要求冲突，用例不能原样跑}
+    - {name: ramhorns, project: 'https://github.com/maciejhirsz/ramhorns', version: 1.0.1, lang: rust, license: MPL-2.0, fit: {extras: 编译期派生的数据类型（derive Content）, released: '2024-10-16', commits: 0, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: 近一年没有提交，最近一次发布在 2024-10}
+    - {name: tera, project: 'https://github.com/Keats/tera', version: 2.4.0, lang: rust, license: MIT, fit: {extras: Jinja2 式的过滤器与宏, released: '2026-09-11', commits: 278, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: Jinja2 式的语言，条件是表达式，与要求冲突}
+    - {name: handlebars-rust, project: 'https://github.com/sunng87/handlebars-rust', version: 6.4.4, lang: rust, license: MIT, fit: {extras: 助手、子表达式, released: '2026-08-12', commits: 80, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: Handlebars 不是 Mustache：助手带参数与子表达式（{{#if (eq a b)}}），不支持换分隔符，规范的用例不能全跑}
+    - {name: upon, project: 'https://github.com/rossmacarthur/upon', version: 0.11.0, lang: rust, license: MIT OR Apache-2.0, fit: {extras: 过滤器、可配置的分隔符, released: '2026-07-25', commits: 5, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: 自己的语言（{% if %}、{{ x | f }} 过滤器），不是 Mustache，用例不能原样跑}
+    - {name: kainjow/Mustache, project: 'https://github.com/kainjow/Mustache', version: v4.1, lang: c_cpp, license: BSL-1.0, fit: {extras: lambda, released: '2020-04-18', commits: 0, license_use: project, deploy: cgo 或单独的服务, vulns: none}, why: 2020 年以后没有发布，近一年没有提交}
+    - {name: mstch, project: 'https://github.com/no1msd/mstch', version: 1.0.2, lang: c_cpp, license: MIT, fit: {extras: lambda, released: '2016-02-01', commits: 0, license_use: project, deploy: cgo 或单独的服务（要 Boost）, vulns: none}, why: 2016 年以后没有发布}
+    - {name: chevron, project: 'https://github.com/noahmorrison/chevron', version: 0.14.0, lang: python, license: MIT, fit: {extras: lambda, released: '2021-01-02', commits: 0, license_use: project, deploy: Python 子进程或服务, vulns: none}, why: 2021 年以后没有发布；纯 Python 逐个标签解释，运行方式注定慢一个量级}
+    - {name: pystache, project: 'https://github.com/PennyDreadfulMTG/pystache', version: 0.6.8, lang: python, license: MIT, fit: {extras: lambda, released: '2025-03-18', commits: 0, license_use: project, deploy: Python 子进程或服务, vulns: none}, why: 近一年没有提交；纯 Python 解释，运行方式注定慢一个量级}
+    - {name: jmustache, project: 'https://github.com/samskivert/jmustache', version: '1.17', lang: java, license: BSD-3-Clause, fit: {extras: lambda、可配置的默认值, released: '2026-12-03', commits: 52, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: 每份数据几微秒的渲染要单独起 JVM 服务，部署成本明显不相称；也没有迭代、输出与时间的限额}
+    - {name: mustache.java, project: 'https://github.com/spullara/mustache.java', version: 0.9.14, lang: java, license: Apache-2.0, fit: {extras: 并发渲染、lambda, released: '2024-07-07', commits: 10, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: 同 jmustache：微秒级的渲染单独起 JVM 服务不相称；最近一次发布在 2024-07}
+    - {name: mustache.js, project: 'https://github.com/janl/mustache.js', version: 4.2.0, lang: javascript, license: MIT, fit: {extras: lambda, released: '2021-03-28', commits: 0, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: 2021 年以后没有发布，近一年没有提交}
+    - {name: handlebars.js, project: 'https://github.com/handlebars-lang/handlebars.js', version: 4.7.10, lang: javascript, license: MIT, fit: {extras: 助手、子表达式、预编译, released: '2026-10-05', commits: 32, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: Handlebars 不是 Mustache（助手与子表达式是表达式，不支持换分隔符）；微秒级的渲染单独起 Node.js 服务不相称}
+    - {name: liquidjs, project: 'https://github.com/harttle/liquidjs', version: 10.31.0, lang: javascript, license: MIT, fit: {extras: parseLimit、renderLimit、memoryLimit 三种限额, released: '2026-11-30', commits: 131, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: 限额做得全，但语言是 Liquid：条件是表达式，与要求冲突；微秒级的渲染单独起 Node.js 服务不相称}
+    - {name: mustache (Ruby), project: 'https://github.com/mustache/mustache', version: 1.1.3, lang: ruby, license: MIT, fit: {extras: 视图类、lambda, released: '2026-08-20', commits: 19, license_use: project, deploy: 单独的 Ruby 服务, vulns: none}, why: 规范作者的原始实现，但要 Ruby 运行时（不在我们运行的语言里）；规范本身的用例已经全部在用例文件里，正确性由它守住}

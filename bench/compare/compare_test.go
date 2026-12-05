@@ -2,14 +2,11 @@ package compare
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/ZhijieGears/devkit/go/bench"
 )
-
-var root = filepath.Join("..", "..")
 
 func TestCorrectness(t *testing.T) {
 	for _, p := range Parts {
