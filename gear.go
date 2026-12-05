@@ -1,6 +1,7 @@
 package template
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json"
@@ -23,7 +24,6 @@ type Gear struct {
 
 var _ gen.Handler = (*Gear)(nil)
 
-// New builds the Gear. It has no load units: every operation uses only the template and data of its request.
 func New(dataDir string, c gearkit.Config) (*Gear, *gearkit.Units, error) {
 	units := gearkit.NewUnits(c)
 	if _, err := units.Data(dataDir, Manifest); err != nil {
@@ -46,10 +46,13 @@ func limitsOf(c gearkit.Config) (ops.Limits, error) {
 		return l, nil
 	}
 	var raw struct {
+		Lazy   []string    `json:"lazy"`
 		Limits *ops.Limits `json:"limits"`
 	}
 	raw.Limits = &l
-	if err := json.Unmarshal(c.Raw, &raw); err != nil {
+	d := json.NewDecoder(bytes.NewReader(c.Raw))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&raw); err != nil {
 		return l, fmt.Errorf("config: %w", err)
 	}
 	switch {

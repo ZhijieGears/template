@@ -46,8 +46,6 @@ func compilePptx(file []byte, l Limits) (*pkgTemplate, error) {
 	return t, nil
 }
 
-// imageShapes moves each image tag from its run to its shape, which the picture replaces: the tag must be the
-// only text of the shape.
 func imageShapes(doc *Node) error {
 	var runs []*Node
 	doc.Walk(func(n *Node) bool {
@@ -119,7 +117,6 @@ func pptxImage(t *pkgTemplate, o *output, part string) func(r *treeRender, sp *N
 	}
 }
 
-// prefixOf gives the prefix bound to ns where n is, or "" when none is.
 func prefixOf(n *Node, ns string) string {
 	for ; n != nil; n = n.Parent {
 		for _, a := range n.Attrs {
@@ -138,7 +135,6 @@ func prefixOr(n *Node, ns, fallback string) string {
 	return fallback
 }
 
-// nsDecl declares prefix for uri on the new element unless the namespace is already bound where n is.
 func nsDecl(n *Node, ns, prefix, uri string) string {
 	if prefixOf(n, ns) != "" {
 		return ""

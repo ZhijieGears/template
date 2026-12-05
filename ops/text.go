@@ -32,7 +32,6 @@ func standalone(k tagKind) bool {
 	return k == tagSection || k == tagInverted || k == tagClose || k == tagComment || k == tagPartial || k == tagDelims
 }
 
-// parseText parses a Mustache template.
 func parseText(src string) ([]tnode, error) {
 	open, shut := "{{", "}}"
 	type frame struct {
@@ -102,7 +101,6 @@ func parseText(src string) ([]tnode, error) {
 
 func blank(s string) bool { return strings.Trim(s, " \t") == "" }
 
-// TextTemplate is a parsed renderText request: the template and its partials.
 type TextTemplate struct {
 	nodes    []tnode
 	partials map[string]string
@@ -255,7 +253,6 @@ func escapeHTML(s string) string {
 	return htmlEscaper.Replace(s)
 }
 
-// RenderText renders the template with each data set.
 func RenderText(ctx context.Context, req *gen.TextRequest, l Limits) ([]gen.TextResult, error) {
 	out := make([]gen.TextResult, len(req.Data))
 	t, err := ParseTextTemplate(req.Template, req.Partials.Or(nil), req.Escape.Or(gen.TextRequestEscapeHTML) == gen.TextRequestEscapeHTML, l)
@@ -281,8 +278,6 @@ func RenderText(ctx context.Context, req *gen.TextRequest, l Limits) ([]gen.Text
 	return out, nil
 }
 
-// problemsOf turns a render's error into its result's problems; the time budget of the request running out, or
-// anything unexpected, stays an error of the operation.
 func problemsOf(err error) ([]gen.RenderProblem, error) {
 	if re := (*RenderError)(nil); errors.As(err, &re) {
 		return []gen.RenderProblem{re.Problem()}, nil

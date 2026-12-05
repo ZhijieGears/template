@@ -19,7 +19,7 @@ type Node struct {
 	Children []*Node
 	Parent   *Node
 
-	Tpl      *tag
+	Tpl *tag
 
 	raw       []byte
 	dirty     bool
@@ -32,7 +32,6 @@ const (
 	ElemNode NodeKind = iota
 	TextNode
 	OtherNode
-	// TplNode is a section of a template: its children are what the section repeats or shows.
 	TplNode
 )
 
@@ -438,7 +437,6 @@ func (n *Node) qname() string {
 	return n.Local
 }
 
-// writeOpen writes the start tag, as an empty-element tag when empty is true.
 func (n *Node) writeOpen(b *bytes.Buffer, empty bool) {
 	if !n.dirty && n.raw != nil {
 		switch {

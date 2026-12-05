@@ -10,8 +10,6 @@ import (
 	"strings"
 )
 
-// output is the package one render writes: the template's parts, those the render changed and the ones it
-// added.
 type output struct {
 	pkg     *Package
 	b       *Budget
@@ -25,8 +23,6 @@ type output struct {
 	newRels map[string][]Rel
 }
 
-// newOutput starts the package of one render; rels holds the relationships of every part the render may add a
-// relationship to, read once when the template was compiled.
 func newOutput(p *Package, b *Budget, rels map[string][]Rel, strict bool) *output {
 	return &output{
 		pkg: p, b: b, edits: map[string][]byte{}, removed: map[string]bool{},
@@ -56,7 +52,6 @@ func (o *output) has(name string) bool {
 	return !o.removed[key] && (edited || o.pkg.Has(name))
 }
 
-// addImage stores a picture once per package and relates it to the source part, returning the relationship ID.
 func (o *output) addImage(source, dir string, data []byte, ext, ct string) (string, error) {
 	sum := sha256.Sum256(data)
 	name, ok := o.media[sum]
@@ -118,7 +113,6 @@ func (o *output) saveRels() {
 	}
 }
 
-// save writes the package: parts the render did not change are copied compressed as they are.
 func (o *output) save() ([]byte, error) {
 	o.saveRels()
 	o.write("/[Content_Types].xml", o.types.marshal())
@@ -170,7 +164,6 @@ func (o *output) save() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// relNS is the relationships namespace of the package's markup (transitional or strict).
 func (o *output) relNS() string {
 	if o.strict {
 		return "http://purl.oclc.org/ooxml/officeDocument/relationships"

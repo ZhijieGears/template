@@ -2,6 +2,7 @@ package template
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -16,10 +17,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
 	"go.yaml.in/yaml/v4"
+
+	"github.com/ZhijieGears/template/internal/describe"
 )
 
 func dataDir(t *testing.T) string {
@@ -64,7 +68,42 @@ func paths(t *testing.T) map[string]string {
 var batch = map[string]struct {
 	field string
 	item  []string
-}{}
+}{
+	"fillDocx":   {"data", []string{"data"}},
+	"fillXlsx":   {"data", []string{"data"}},
+	"fillPptx":   {"data", []string{"data"}},
+	"renderText": {"", nil},
+}
+
+func described(t *testing.T, r map[string]any) {
+	t.Helper()
+	f, ok := r["file"].(string)
+	if !ok {
+		return
+	}
+	b, err := base64.StdEncoding.DecodeString(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := describe.File(b)
+	if err != nil {
+		t.Fatalf("filled file: %v", err)
+	}
+	j, _ := json.Marshal(d)
+	r["file"] = decodeJSON(t, j)
+}
+
+// decodeJSON decodes with numbers as their JSON text, as the Gear reads data: 1.10 in a case stays 1.10.
+func decodeJSON(t *testing.T, b []byte) map[string]any {
+	t.Helper()
+	d := json.NewDecoder(bytes.NewReader(b))
+	d.UseNumber()
+	var v map[string]any
+	if err := d.Decode(&v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
 
 func item(c map[string]any, keys []string) any {
 	if len(keys) == 1 {
@@ -159,7 +198,9 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 			Operation string           `json:"operation"`
 			Cases     []map[string]any `json:"cases"`
 		}
-		if err := json.Unmarshal(raw, &f); err != nil {
+		d := json.NewDecoder(bytes.NewReader(raw))
+		d.UseNumber()
+		if err := d.Decode(&f); err != nil {
 			t.Fatal(err)
 		}
 		in, ok := batch[f.Operation]
@@ -200,7 +241,6 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 	}
 }
 
-// postBatch sends cases as one request of the batch field and compares each result.
 func postBatch(t *testing.T, s *httptest.Server, path, op, key, field string, keys []string, cases []map[string]any) {
 	t.Helper()
 	req := map[string]any{}
@@ -224,14 +264,13 @@ func postBatch(t *testing.T, s *httptest.Server, path, op, key, field string, ke
 		t.Fatalf("%s %s: %d results for %d cases", op, key, len(got.Results), len(cases))
 	}
 	for i, c := range cases {
+		described(t, got.Results[i])
 		if want := results(c, keys); !reflect.DeepEqual(got.Results[i], want) {
 			t.Errorf("%s %v %v %v:\n got  %v\n want %v", op, c["note"], item(c, keys), c["params"], got.Results[i], want)
 		}
 	}
 }
 
-// maxItems reads the contract's maxItems of the batch field in the request body of path, following $ref; without
-// one, a batch holds every case.
 func maxItems(t *testing.T, path, field string) int {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("contract", "openapi.yaml"))
@@ -268,7 +307,64 @@ func maxItems(t *testing.T, path, field string) int {
 var rejected = []struct {
 	name, path string
 	body       any
-}{}
+}{
+	{"no data", "/docx/fill", map[string]any{"template": "UEs="}},
+	{"empty data", "/xlsx/fill", map[string]any{"template": "UEs=", "data": []any{}}},
+	{"no template", "/pptx/fill", map[string]any{"data": []any{map[string]any{}}}},
+	{"a data set that is not an object", "/docx/fill", map[string]any{"template": "UEs=", "data": []any{1}}},
+	{"too many data sets", "/text/render", map[string]any{"template": "x", "data": make([]map[string]any, 1001)}},
+	{"unknown escape", "/text/render", map[string]any{"template": "x", "data": []any{map[string]any{}}, "escape": "js"}},
+	{"a partial that is not text", "/text/render", map[string]any{"template": "x", "data": []any{map[string]any{}}, "partials": map[string]any{"p": 1}}},
+}
+
+func TestLimitsFromConfig(t *testing.T) {
+	for _, c := range []struct {
+		name, config string
+		body         map[string]any
+		code         string
+	}{
+		{"template_bytes", `{"limits": {"template_bytes": 10}}`, map[string]any{"template": "0123456789", "partials": map[string]any{"p": "x"}}, "too_large"},
+		{"output_bytes", `{"limits": {"output_bytes": 100}}`, map[string]any{"template": "{{#a}}0123456789{{/a}}"}, "output_bytes"},
+		{"time_ms", `{"limits": {"time_ms": 1, "iterations": 1000000000}}`, map[string]any{"template": "{{#a}}{{#a}}{{#a}}{{#a}}.{{/a}}{{/a}}{{/a}}{{/a}}"}, "time"},
+	} {
+		s := serverWith(t, dataDir(t), gearkit.Config{Raw: []byte(c.config)})
+		c.body["data"] = []any{map[string]any{"a": make([]int, 200)}}
+		code, _, body := post(t, s.URL+"/text/render", c.body)
+		var got struct {
+			Results []struct {
+				Problems []struct{ Code string }
+			}
+		}
+		if code != http.StatusOK || json.Unmarshal(body, &got) != nil || len(got.Results) != 1 || len(got.Results[0].Problems) != 1 || got.Results[0].Problems[0].Code != c.code {
+			t.Errorf("%s: %d %s", c.name, code, body)
+		}
+	}
+	for _, config := range []string{`{"limits": {"depth": 0}}`, `{"limits": {"time_ms": 600001}}`, `{"limits": {"ratio": 1101}}`, `{"limits": {"nope": 1}}`} {
+		if _, err := Open(dataDir(t), gearkit.Config{Raw: []byte(config)}); err == nil {
+			t.Errorf("%s: accepted", config)
+		}
+	}
+}
+
+func TestRequestTimeBudget(t *testing.T) {
+	s := serverWith(t, dataDir(t), gearkit.Config{Raw: []byte(`{"limits": {"iterations": 1000000000, "time_ms": 600000}}`)})
+	b, _ := json.Marshal(map[string]any{"template": "{{#a}}{{#a}}{{#a}}{{#a}}.{{/a}}{{/a}}{{/a}}{{/a}}", "data": []any{map[string]any{"a": make([]int, 200)}}})
+	req, _ := http.NewRequest(http.MethodPost, s.URL+"/text/render", bytes.NewReader(b))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Gear-Timeout", "50")
+	start := time.Now()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	out, _ := io.ReadAll(resp.Body)
+	var p map[string]any
+	_ = json.Unmarshal(out, &p)
+	if resp.StatusCode != http.StatusGatewayTimeout || p["code"] != gearkit.CodeTimeout || p["retryable"] != true || time.Since(start) > 5*time.Second {
+		t.Errorf("%d %s after %v", resp.StatusCode, out, time.Since(start))
+	}
+}
 
 func TestRejectedRequests(t *testing.T) {
 	server := sync.OnceValue(func() *httptest.Server { return serverWith(t, dataDir(t), gearkit.Config{}) })

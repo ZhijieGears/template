@@ -10,38 +10,35 @@ import (
 	"github.com/ZhijieGears/template/gen"
 )
 
-// block is a row section of a sheet: template rows r1 to r2 repeat or show as one.
 type block struct {
 	tag      *tag
 	r1, r2   int
 	children []*block
 }
 
-// xcell is a cell of a template row, split so the row number can be put in: head + row + tail, or for a filled
-// cell head + row + the filled content.
 type xcell struct {
 	col     int
 	node    *Node
-	head    string // `<c r="B`
-	attrs   string // the other attributes, without t when the cell is filled
-	inner   []byte // static content
+	head    string
+	attrs   string
+	inner   []byte
 	formula *xformula
-	text    *Node // compiled string of a filled cell, its root holding the runs
-	single  *tag  // the one value tag when it is the cell's whole text
+	text    *Node
+	single  *tag
 	prefix  string
 }
 
 type xformula struct {
-	open   string // the start tag of f up to its ">", without t, si and ref of an expanded shared formula
+	open   string
 	pieces []fpiece
-	ref    *fref // the range of an array formula
+	ref    *fref
 	rest   bytes.Buffer
 	shut   string
 }
 
 type xrow struct {
 	n     int
-	open  string // `<row` + attributes other than r
+	open  string
 	cells []*xcell
 	shut  string
 }
@@ -50,7 +47,7 @@ type xsheet struct {
 	name   string
 	part   string
 	doc    *Node
-	data   *Node // sheetData
+	data   *Node
 	rows   map[int]*xrow
 	order  []int
 	root   *block
@@ -64,13 +61,13 @@ type xlsxTemplate struct {
 	sheets   []*xsheet
 	byName   map[string]*xsheet
 	rels     map[string][]Rel
-	others   []xpart // parts whose references follow moved rows
-	calc     string  // the calculation chain part, removed from every result
+	others   []xpart
+	calc     string
 }
 
 type xpart struct {
 	name  string
-	kind  string // table, chart, drawing, comments, vml, pivot
+	kind  string
 	doc   *Node
 	sheet *xsheet
 	raw   []byte
@@ -211,6 +208,8 @@ func compileSheet(pkg *Package, part, name string, sst []*Node) (*xsheet, error)
 		switch k.run.Tpl.Kind {
 		case tagSection, tagInverted:
 			stack = append(stack, k)
+		case tagValue, tagRaw, tagComment:
+			continue
 		case tagClose:
 			if len(stack) == 0 || stack[len(stack)-1].run.Tpl.Name != k.run.Tpl.Name {
 				return nil, &RenderError{Code: ProblemSection, Tag: k.run.Tpl.Text}
@@ -222,7 +221,6 @@ func compileSheet(pkg *Package, part, name string, sst []*Node) (*xsheet, error)
 			}
 			parent := sh.root
 			nb := &block{tag: o.run.Tpl, r1: o.row, r2: k.row}
-			// Blocks close innermost first; the ones already closed inside this one become its children.
 			var kids, rest []*block
 			for _, c := range parent.children {
 				if c.r1 >= nb.r1 && c.r2 <= nb.r2 {
@@ -275,12 +273,11 @@ func attrsExcept(n *Node, drop ...string) string {
 	return b.String()
 }
 
-// compile splits a template cell: a string holding a tag becomes a compiled rich string; a formula is parsed so
-// its references can follow moved rows (a shared formula is expanded to the cell's own formula).
 func (c *xcell) compile(sst []*Node, shared map[string]struct {
 	pieces   []fpiece
 	row, col int
-}, row int) error {
+}, row int,
+) error {
 	cn := c.node
 	var str *Node
 	switch cn.Attr("", "t") {
@@ -363,7 +360,6 @@ func (c *xcell) compile(sst []*Node, shared map[string]struct {
 	return nil
 }
 
-// singleValue gives the value tag that is the whole text of a compiled string, or nil.
 func singleValue(s *Node) *tag {
 	var found *tag
 	ok := true
@@ -388,8 +384,6 @@ func singleValue(s *Node) *tag {
 	return found
 }
 
-// findOthers collects the parts whose references point at rows of the sheets: tables, drawings with their
-// charts, comments and their VML, pivot cache definitions.
 func (t *xlsxTemplate) findOthers() error {
 	seen := map[string]bool{}
 	add := func(part, kind string, sh *xsheet) error {

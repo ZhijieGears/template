@@ -7,12 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"image"
+	"strconv"
+	"strings"
+
 	// The decoders register the formats image.DecodeConfig reads (Go 1.27 image package documentation).
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
-	"strconv"
-	"strings"
 
 	"github.com/ZhijieGears/template/gen"
 )
@@ -22,7 +23,6 @@ type storyPart struct {
 	doc  *Node
 }
 
-// pkgTemplate is a compiled docx or pptx template: the parts holding text, each a compiled tree.
 type pkgTemplate struct {
 	pkg      *Package
 	d        dialect
@@ -97,7 +97,6 @@ func (t *pkgTemplate) render(ctx context.Context, data map[string]any, l Limits)
 	return o.save()
 }
 
-// picture is the value of an image field.
 type picture struct {
 	data          []byte
 	ext, ct       string
@@ -148,8 +147,6 @@ func pictureOf(t *tag, v any) (picture, error) {
 // emuPerPixel is 914400 EMU per inch (ISO/IEC 29500-1 20.1.2.1) over 96 CSS pixels per inch.
 const emuPerPixel = 9525
 
-// size gives the picture's size in EMU: the given width and height, one of them with the other from the aspect
-// ratio, or else the fallback.
 func (p picture) size(fallbackW, fallbackH int64) (int64, int64) {
 	switch {
 	case p.width > 0 && p.height > 0:

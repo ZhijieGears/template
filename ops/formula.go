@@ -12,16 +12,14 @@ const (
 	maxCols = 16384
 )
 
-// fref is a reference in a formula: a cell, a range of cells or a range of whole rows, on the formula's own sheet
-// or on a named one. Column-only ranges (A:C) never change when rows move and are left as text.
 type fref struct {
-	sheet  string // the sheet prefix as written, with its "!", or ""
-	name   string // the sheet's name, unquoted
-	rows   bool   // a range of whole rows (3:5)
+	sheet  string
+	name   string
+	rows   bool
 	rng    bool
 	c1, c2 int
 	r1, r2 int
-	a      [4]bool // absolute: c1, r1, c2, r2
+	a      [4]bool
 }
 
 type fpiece struct {
@@ -141,8 +139,6 @@ func quoted(f string, i int, q byte) int {
 	return len(f)
 }
 
-// parseRef reads a cell (A1), a range (A1:B2) or a range of rows (3:5) at i, which must end the word: it returns
-// nil when the text there is something else (a name, a function, a number).
 func parseRef(f string, i int) (*fref, int) {
 	c1, r1, a1, a2, j, ok := cellAt(f, i)
 	if ok {
@@ -282,13 +278,11 @@ func shiftFormula(ps []fpiece, dr, dc int) []fpiece {
 	return out
 }
 
-// parseCellRef reads a whole cell reference such as B7 or $B$7.
 func parseCellRef(s string) (col, row int, ok bool) {
 	c, r, _, _, end, ok := cellAt(s, 0)
 	return c, r, ok && end == len(s)
 }
 
-// parseArea reads a cell or a range of cells (A1, A1:C3) as written in sqref and ref attributes.
 func parseArea(s string) (*fref, bool) {
 	r, end := parseRef(s, 0)
 	if r == nil || end != len(s) {

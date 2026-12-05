@@ -9,14 +9,11 @@ import (
 	"strings"
 )
 
-// binst is a block as one render laid it out: where its rows start and how often it repeats. A block without
-// blocks inside repeats rows of one height; one with blocks inside keeps each repetition.
 type binst struct {
 	start, n, height, total int
 	iters                   []*iinst
 }
 
-// iinst is one repetition of a block (or the sheet itself): where it starts and its blocks' layouts.
 type iinst struct {
 	start int
 	kids  []*binst
@@ -44,8 +41,6 @@ func push(st stack, it any, ok bool) stack {
 	return append(st[:len(st):len(st)], it)
 }
 
-// layout counts the rows each block of b gives with the data: the first of the render's two passes, so that
-// every reference, also one pointing further down, knows where its row went before any row is written.
 func layout(b *block, st stack, start int, bud *Budget) (*iinst, int, error) {
 	ii := &iinst{start: start}
 	pos, prev := start, b.r1
@@ -94,9 +89,6 @@ func (in *binst) iter(c *block, i int) *iinst {
 	return in.iters[i]
 }
 
-// mapRow gives the row template row t went to, inside repetition ii of b. A block on path keeps to that
-// repetition; another block gives its first repetition (pickOne, pickFirst) or its last (pickLast). A block
-// repeated zero times gives nothing for pickOne, the row after it for pickFirst and the row before it for pickLast.
 func mapRow(ii *iinst, b *block, t, pick int, path []pathElem) (int, bool) {
 	pos, prev := ii.start, b.r1
 	for k, c := range b.children {
@@ -139,7 +131,6 @@ type xrender struct {
 	b       *Budget
 }
 
-// rows maps the rows of r from the sheet cur on path; ok is false for a reference that points nowhere now.
 func (x *xrender) rows(r *fref, cur *xsheet, path []pathElem) (*fref, bool) {
 	sh := cur
 	if r.name != "" {
@@ -191,23 +182,40 @@ func (x *xrender) formulaText(f string, cur *xsheet) string {
 	return x.formula(parseFormula(f), cur, nil)
 }
 
-// area maps a sqref or ref range on sheet sh from outside every block; "" when it points nowhere now.
 func (x *xrender) area(s string, sh *xsheet) string {
 	r, ok := parseArea(s)
 	if !ok {
 		return s
 	}
-	m, ok := x.rows(r, sh, nil)
+	single := !r.rng
+	wide := *r
+	wide.rng = true
+	m, ok := x.rows(&wide, sh, nil)
 	if !ok {
 		return ""
+	}
+	if single && m.r1 == m.r2 {
+		m.rng = false
 	}
 	var b strings.Builder
 	m.write(&b)
 	return b.String()
 }
 
-// copies maps a range that repeats with its rows (merged cells, hyperlinks): once for every repetition of the
-// innermost block holding all its rows, or once from outside when no block holds them.
+func (x *xrender) cellRef(s string, sh *xsheet) string {
+	r, ok := parseArea(s)
+	if !ok || r.rng {
+		return s
+	}
+	m, ok := x.rows(r, sh, nil)
+	if !ok {
+		return s
+	}
+	var b strings.Builder
+	m.write(&b)
+	return b.String()
+}
+
 func (x *xrender) copies(s string, sh *xsheet) []string {
 	r, ok := parseArea(s)
 	if !ok || !sh.blocks {
@@ -378,16 +386,16 @@ func (x *xrender) sheetChild(out *bytes.Buffer, c *Node, sh *xsheet, st stack) e
 		if k.Local == "dataValidations" && k.HasAttr("", "count") {
 			k.SetAttr("", "count", "", strconv.Itoa(len(k.Elems())))
 		}
-		if k.HasAttr("", "sqref") || len(k.Elems()) > 0 {
-			k.write(out)
+		if k.HasAttr("", "sqref") && k.Attr("", "sqref") == "" || !k.HasAttr("", "sqref") && len(k.Elems()) == 0 {
+			return nil
 		}
+		k.write(out)
 		return nil
 	}
 	c.write(out)
 	return nil
 }
 
-// formulasIn maps the formulas of conditional formats and data validations (formula, formula1, formula2).
 func (x *xrender) formulasIn(n *Node, sh *xsheet) {
 	n.Walk(func(k *Node) bool {
 		if k.Space == NsS && (k.Local == "formula" || k.Local == "formula1" || k.Local == "formula2") {
@@ -425,7 +433,6 @@ func (e *emitter) emit(b *block, ii *iinst, st stack, path []pathElem) error {
 	return e.rows(prev, b.r2, pos, st, path)
 }
 
-// rows writes template rows from to to, the first at output row at.
 func (e *emitter) rows(from, to, at int, st stack, path []pathElem) error {
 	i, _ := slices.BinarySearch(e.sh.order, from)
 	for ; i < len(e.sh.order) && e.sh.order[i] <= to; i++ {
@@ -493,7 +500,6 @@ func (e *emitter) cell(c *xcell, n string, st stack, path []pathElem) error {
 	return nil
 }
 
-// filled writes a cell whose string held tags: typed by the value when one placeholder is its whole text.
 func (e *emitter) filled(c *xcell, st stack, shut string) error {
 	o := e.out
 	pre := ""
@@ -577,10 +583,11 @@ func (x *xrender) workbook(o *output, moved bool) error {
 	return nil
 }
 
-const nsXDR = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
-const nsChart = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+const (
+	nsXDR   = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"
+	nsChart = "http://schemas.openxmlformats.org/drawingml/2006/chart"
+)
 
-// zeroRow maps a 0-based row index (drawing anchors, VML client data) from outside every block.
 func (x *xrender) zeroRow(s string, sh *xsheet) string {
 	n, err := strconv.Atoi(strings.TrimSpace(s))
 	if err != nil || sh == nil || !sh.blocks {
@@ -628,9 +635,7 @@ func (x *xrender) other(p xpart) ([]byte, error) {
 	case "comments":
 		root.Walk(func(n *Node) bool {
 			if n.Local == "comment" {
-				if a := x.area(n.Attr("", "ref"), p.sheet); a != "" {
-					n.SetAttr("", "ref", "", a)
-				}
+				n.SetAttr("", "ref", "", x.cellRef(n.Attr("", "ref"), p.sheet))
 			}
 			return true
 		})

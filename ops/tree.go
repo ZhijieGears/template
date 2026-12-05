@@ -7,19 +7,18 @@ import (
 	"strings"
 )
 
-// dialect names the elements of one markup that hold text: paragraphs of runs of text (WordprocessingML w:p,
-// w:r, w:t; DrawingML a:p, a:r, a:t; SpreadsheetML rich strings r, t).
+// dialect names the elements of one markup that hold text: paragraphs of runs of text (ISO/IEC 29500-1:2016:
+// WordprocessingML w:p, w:r, w:t in section 17.3; DrawingML a:p, a:r, a:t in section 21.1.2; SpreadsheetML rich
+// strings r, t in section 18.4).
 type dialect struct {
-	ns       string
-	para     string
-	run      string
-	text     string
-	props    string
-	preserve bool
-	images   bool
-	// blocks are the elements whose children a section that spans paragraphs may repeat.
-	blocks []string
-	// idElem and idAttr name the element whose ID must stay distinct when content repeats.
+	ns              string
+	para            string
+	run             string
+	text            string
+	props           string
+	preserve        bool
+	images          bool
+	blocks, inline  []string
 	idSpace, idElem string
 }
 
@@ -27,6 +26,7 @@ var (
 	wordML = dialect{
 		ns: NsW, para: "p", run: "r", text: "t", props: "rPr", preserve: true, images: true,
 		blocks:  []string{"body", "tc", "tbl", "txbxContent", "sdtContent", "hdr", "ftr", "footnote", "endnote", "comment", "customXml"},
+		inline:  []string{"hyperlink", "smartTag", "sdtContent", "customXml", "ins", "moveTo", "fldSimple", "dir", "bdo"},
 		idSpace: NsWP, idElem: "docPr",
 	}
 	drawingML = dialect{
@@ -39,8 +39,6 @@ var (
 
 const nsXML = "http://www.w3.org/XML/1998/namespace"
 
-// isolate finds the tags in every paragraph under root and gives each tag a run of its own, holding only the tag
-// and carrying the formatting of the tag's first character: a tag Word split over several runs is joined first.
 func isolate(root *Node, d dialect) error {
 	var paras []*Node
 	root.Walk(func(n *Node) bool {
@@ -57,8 +55,6 @@ func isolate(root *Node, d dialect) error {
 	return nil
 }
 
-// textElems lists the text elements of the runs of paragraph p, not those of paragraphs nested in it (text
-// boxes).
 func textElems(p *Node, d dialect) []*Node {
 	var out []*Node
 	var walk func(n *Node)
@@ -126,8 +122,8 @@ func isolatePara(p *Node, d dialect) error {
 		}
 	}
 	news := make([]strings.Builder, len(segs))
-	for o := range src {
-		news[owner[o]].WriteByte(src[o])
+	for o := 0; o < len(src); o++ {
+		_ = news[owner[o]].WriteByte(src[o]) // strings.Builder.WriteByte always returns nil (Go 1.27 strings package).
 	}
 	for i := range segs {
 		texts[i] = news[i].String()
@@ -169,8 +165,6 @@ func setText(t *Node, s string, d dialect) {
 	t.dirty = true
 }
 
-// splitRun replaces the run of text element t, whose text becomes s, with one run per piece of s: the text
-// between the tags and each tag.
 func splitRun(t *Node, s string, tags []tag, d dialect) {
 	run := t.Parent
 	var props *Node
@@ -231,8 +225,6 @@ func splitRun(t *Node, s string, tags []tag, d dialect) {
 	parent.Insert(i, runs...)
 }
 
-// compile turns the tag runs under root into the template: each section becomes a TplNode over what it repeats.
-// Value and image tag runs stay, carrying their tag; comments go.
 func compile(root *Node, d dialect) error {
 	var runs []*Node
 	root.Walk(func(n *Node) bool {
@@ -287,7 +279,6 @@ func ancestors(n *Node) []*Node {
 	return out
 }
 
-// paraOf gives the paragraph n is in (n itself when it is one), or nil.
 func paraOf(n *Node, d dialect) *Node {
 	for ; n != nil; n = n.Parent {
 		if n.Is(d.ns, d.para) || d.para == "" && n.Parent != nil && n.Parent.Kind == OtherNode {
@@ -306,6 +297,9 @@ func wrap(open, shut *Node, d dialect) error {
 	lca := a[k-1]
 	ci, cj := a[k], b[k]
 	inline := paraOf(lca, d) != nil
+	if inline && !lca.Is(d.ns, d.para) && !slices.Contains(d.inline, lca.Local) && paraOf(lca, d) != lca {
+		return &RenderError{Code: ProblemSection, Tag: open.Tpl.Text}
+	}
 	if !inline {
 		if lca.Local == "tr" && lca.Parent != nil {
 			ci, cj = lca, lca
@@ -362,7 +356,6 @@ func otherPara(p *Node, d dialect) bool {
 	return false
 }
 
-// maxID gives the largest numeric ID of the dialect's ID elements under root.
 func maxID(root *Node, d dialect) int {
 	m := 0
 	if d.idElem == "" {
@@ -379,18 +372,15 @@ func maxID(root *Node, d dialect) int {
 	return m
 }
 
-// treeRender writes a compiled tree for one data set.
 type treeRender struct {
 	d       dialect
 	b       *Budget
 	out     *bytes.Buffer
 	counted int
 	ids     *ids
-	// image writes the picture of an image tag; node is the tag run or (pptx) the shape.
-	image func(r *treeRender, node *Node, v any) error
+	image   func(r *treeRender, node *Node, v any) error
 }
 
-// ids keeps drawing or shape IDs distinct: the first use of an ID keeps it, later copies get new ones.
 type ids struct {
 	used map[string]bool
 	next int
@@ -491,7 +481,6 @@ func (r *treeRender) section(n *Node, st stack) error {
 	return nil
 }
 
-// valueText gives the text a value tag puts in.
 func valueText(t *tag, st stack) (string, error) {
 	s, ok := text(st.lookup(t.Name))
 	if !ok {

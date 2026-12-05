@@ -3,7 +3,11 @@ category: A2
 language: go
 license: Apache-2.0
 contract: contract/openapi.yaml
-operations: {}
+operations:
+  fillDocx: {call: request}
+  fillXlsx: {call: request}
+  fillPptx: {call: request}
+  renderText: {call: request}
 config:
   type: object
   additionalProperties: false
@@ -11,7 +15,23 @@ config:
     lazy:
       type: array
       items: {type: string}
-      description: Load units loaded on first use instead of at start-up, as path.Match patterns (gearkit's serve --config FILE).
+      description: Load units loaded on first use instead of at start-up, as path.Match patterns; the Gear has none.
+    limits:
+      type: object
+      additionalProperties: false
+      description: >-
+        Limits against hostile templates and data (contract/openapi.yaml, info.description): the template package is
+        opened under the first four, every render runs under the rest.
+      properties:
+        file_bytes: {type: integer, minimum: 1, maximum: 104857600, default: 52428800, description: Size of the template file}
+        unpacked_bytes: {type: integer, minimum: 1, maximum: 4294967296, default: 268435456, description: Sum of the template parts' declared sizes, and of the bytes inflated}
+        parts: {type: integer, minimum: 1, maximum: 100000, default: 10000, description: ZIP entries of the template}
+        ratio: {type: integer, minimum: 1, maximum: 1100, default: 200, description: Largest inflated to compressed size of a template part past 1 MiB}
+        template_bytes: {type: integer, minimum: 1, maximum: 16777216, default: 1048576, description: Bytes of a text template with its partials}
+        output_bytes: {type: integer, minimum: 1, maximum: 4294967296, default: 268435456, description: Bytes one render writes (text, or package parts before compression)}
+        iterations: {type: integer, minimum: 1, maximum: 1000000000, default: 1000000, description: Section repetitions and partial expansions of one render}
+        depth: {type: integer, minimum: 1, maximum: 1000, default: 64, description: Nesting of sections and partials in one render}
+        time_ms: {type: integer, minimum: 1, maximum: 600000, default: 10000, description: Milliseconds one render may take}
 health: /healthz
 models: []
 data: []

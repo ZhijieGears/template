@@ -25,8 +25,6 @@ const (
 	tagImage
 )
 
-// tag is one Mustache tag found in a text: its kind, the field it names (Eq after "=" in {{#name=v}}), the tag
-// as written and its byte offsets in the text.
 type tag struct {
 	Kind       tagKind
 	Name       string
@@ -37,8 +35,6 @@ type tag struct {
 	Open, Shut string
 }
 
-// nextTag finds the first tag of s at or after from with the delimiters open and shut. It returns ok false when
-// there is no further tag, and a *RenderError (tag) for one that does not parse.
 func nextTag(s string, from int, open, shut string) (tag, bool, error) {
 	i := strings.Index(s[from:], open)
 	if i < 0 {
@@ -113,7 +109,6 @@ func clip(s string) string {
 	return s[:cut]
 }
 
-// RenderError is a problem that ends a render: of the template (Tag says where) or of one data set.
 type RenderError struct {
 	Code gen.ProblemCode
 	Part string
@@ -133,7 +128,6 @@ func (e *RenderError) Problem() gen.RenderProblem {
 	return p
 }
 
-// Data decodes one data set, keeping numbers as their JSON text.
 func Data(item gen.DataSetsItem) (map[string]any, error) {
 	out := make(map[string]any, len(item))
 	for k, raw := range item {
@@ -191,7 +185,6 @@ func truthy(v any) bool {
 	return true
 }
 
-// text gives a value as text; ok is false for an object or array.
 func text(v any) (string, bool) {
 	switch x := v.(type) {
 	case nil:
@@ -244,7 +237,6 @@ func validXMLChars(s string) bool {
 	return true
 }
 
-// Budget holds the limits of one render.
 type Budget struct {
 	ctx        context.Context
 	l          Limits
@@ -259,7 +251,6 @@ func NewBudget(ctx context.Context, l Limits) *Budget {
 	return &Budget{ctx: ctx, l: l, deadline: time.Now().Add(time.Duration(l.TimeMS) * time.Millisecond)}
 }
 
-// ErrCanceled ends a render whose request ran out of its time budget; the operation returns the context's error.
 type ErrCanceled struct{ Err error }
 
 func (e *ErrCanceled) Error() string { return e.Err.Error() }
@@ -274,7 +265,6 @@ func (b *Budget) Iterate(t string) error {
 	return b.Tick()
 }
 
-// Tick checks the clock every 256 calls.
 func (b *Budget) Tick() error {
 	b.steps++
 	if b.steps&255 != 0 {
