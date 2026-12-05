@@ -1,7 +1,7 @@
 # The record of launchpad docs/platform/gears.md section 2.3, in the fields of devkit's README (candidates.yaml).
 lang: go
 functions:
-  "docx 模板填充：占位、循环表格、条件段落、图片（条件用规则书的表达式格式）":
+  "docx 模板填充：占位、循环表格、条件段落、图片":
   - part: docx 模板填充
     status: 进行中
     note: 模板语言是 Mustache 规范 v1.4.3（不含 lambda），加上相等节 {{#字段=值}}、{{^字段=值}} 与图片标签 {{%字段}}；条件只写字段名，不写表达式。占位跨 run 拆开也认；节可以在段落内、跨段落、跨表格行（整行重复）；正文、页眉页脚、脚注尾注、批注都填；重复出来的图形 ID 重新编号；包的限额、DTD、压缩炸弹与模板错误报成问题，渲染受迭代、深度、输出大小与时间的限额。比较时各候选填同一批模板与数据，填出的文件按内容比（正文段落、各故事、图形 ID、部件名），不按字节
