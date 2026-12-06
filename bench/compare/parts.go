@@ -13,7 +13,9 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/ZhijieGears/template/bench/docxplate"
 	"github.com/ZhijieGears/template/bench/excelize"
+	"github.com/ZhijieGears/template/bench/gomustache"
 	"github.com/ZhijieGears/template/bench/large"
 	"github.com/ZhijieGears/template/bench/mustache"
 	"github.com/ZhijieGears/template/bench/own"
@@ -45,7 +47,10 @@ var (
 )
 
 var Parts = []Part{
-	{Name: "docx 模板填充", File: "fill-docx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillDocx}}},
+	{Name: "docx 模板填充", File: "fill-docx.json", Check: checkFile, Candidates: []Candidate{
+		{Name: Own, Footprint: "own", Run: own.FillDocx},
+		{Name: "bobiverse/docxplate", Footprint: "docxplate", Run: docxplate.Fill, Same: true},
+	}},
 	{Name: "xlsx 模板填充", File: "fill-xlsx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillXlsx}}},
 	{Name: "xlsx 大数据流式写", Generate: stream, Check: checkStream, Candidates: []Candidate{
 		{Name: Own, Footprint: "own", Run: own.FillXlsx},
@@ -56,6 +61,7 @@ var Parts = []Part{
 	{Name: "文本模板沙箱渲染", File: "render-text.json", Check: checkText, Candidates: []Candidate{
 		{Name: Own, Footprint: "own", Run: own.RenderText},
 		{Name: "cbroglie/mustache", Footprint: "mustache", Run: mustache.Render, Same: true},
+		{Name: "go-mustache/mustache", Footprint: "gomustache", Run: gomustache.Render, Same: true},
 	}},
 }
 

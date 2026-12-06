@@ -8,7 +8,9 @@ require (
 	github.com/ZhijieGears/devkit/go v0.12.5
 	github.com/ZhijieGears/gearkit/go v0.4.2
 	github.com/ZhijieGears/template v0.0.0
+	github.com/bobiverse/docxplate v1.4.8
 	github.com/cbroglie/mustache v1.4.2
+	github.com/go-mustache/mustache v0.1.0
 	github.com/xuri/excelize/v2 v2.11.1
 )
 
