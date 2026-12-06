@@ -169,7 +169,8 @@ func TestCalculationChainGoes(t *testing.T) {
 		sheets:   []xsheetSpec{{name: "S", xml: sheet}},
 		wbRels:   []string{`<Relationship Id="c" Type="` + transitional + `calcChain" Target="calcChain.xml"/>`, `<Relationship Id="e" Type="` + transitional + `x" Target="https://example.com/x" TargetMode="External"/>`},
 		parts:    []zpart{{name: "xl/calcChain.xml", data: []byte(`<calcChain ` + sNS + `/>`)}},
-		workbook: `<workbook ` + sNS + `><sheets>{{sheets}}</sheets></workbook>`})
+		workbook: `<workbook ` + sNS + `><sheets>{{sheets}}</sheets></workbook>`,
+	})
 	parts := filled(t, compileXlsx, file, map[string]any{"a": []any{1}})
 	if _, ok := parts["/xl/calcChain.xml"]; ok {
 		t.Error("calculation chain kept")
