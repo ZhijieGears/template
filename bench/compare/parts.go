@@ -2,6 +2,7 @@ package compare
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"math/big"
@@ -10,8 +11,6 @@ import (
 	"reflect"
 	"slices"
 	"strings"
-
-	"encoding/base64"
 	"sync"
 
 	"github.com/ZhijieGears/template/bench/excelize"
