@@ -1,9 +1,11 @@
-// Native benchmark loop for devkit v0.12.3 gearbench (bench/native.yaml), run with node --expose-gc from bench/native:
+// Native benchmark loop for devkit v0.12.4 gearbench (bench/native.yaml), run with node --expose-gc from bench/native:
 // prints "value <ns> <cpu-ns> <B>" per sample, "mem <bytes>" when GEARBENCH_MEM=1 and "cases <passed>/<total>".
 // The cases come from bench/cases (file and generated cases as bench/compare runs them); outputs are compared
 // after bench/describe reads them back, as bench/compare does. Node.js 24 has no allocation counter: B/value is the
 // heap growth across one call after a forced GC (process.memoryUsage, heapUsed + external), so a GC inside a call
-// makes it an undercount. The resident memory runs the cases 100 times like devkit's Footprint, or as many times
+// makes it an undercount. Time and allocations are over the cases the candidate passes (all of them when it passes
+// none), as gearbench's same-case readings are (devkit v0.12.4 README); the indexes go to stderr as "passed 3,7" for
+// bench/subset, which times our own on them. The resident memory runs the cases 100 times like devkit's Footprint, or as many times
 // as fit in 30 s when one pass is slow (docxtemplater spends 13 s on the docx cases that pass the limits).
 import { execFileSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
@@ -41,7 +43,7 @@ function passed(kind, results, wants) {
     if (r.file) out.file = ds[r.index];
     return out;
   };
-  let n = 0;
+  const passing = [];
   results.forEach((r, i) => {
     const w = wants[i];
     let ok = false;
@@ -54,9 +56,9 @@ function passed(kind, results, wants) {
       if ("file" in w) want.file = w.file;
       ok = isDeepStrictEqual(shown(r), want);
     }
-    if (ok) n++;
+    if (ok) passing.push(i);
   });
-  return n;
+  return passing;
 }
 
 function heap() {
@@ -87,10 +89,13 @@ export async function main({ part, kind, text, setup, prepare }) {
     console.log(`mem ${heap() - before}`);
   }
   const { inputs, wants } = load(part, text);
-  const calls = inputs.map(prepare);
+  const all = inputs.map(prepare);
   const results = [];
-  for (const c of calls) results.push(await safe(c));
-  console.log(`cases ${passed(kind, results, wants)}/${calls.length}`);
+  for (const c of all) results.push(await safe(c));
+  const ok = passed(kind, results, wants);
+  console.log(`cases ${ok.length}/${all.length}`);
+  console.error(`passed ${ok.join(",")}`);
+  const calls = ok.length ? ok.map((i) => all[i]) : all;
   let allocated = 0;
   for (const c of calls) {
     globalThis.gc();

@@ -30,10 +30,23 @@ type request interface{ UnmarshalJSON([]byte) error }
 
 var requests sync.Map
 
+type key struct {
+	kind string
+	c    uintptr
+}
+
+// requestOf decodes a case's request once and keys it by the case map itself: the timed call then costs only the
+// operation (a key made by marshalling the case took 37% of renderText's time in a pprof of 2026-12-06).
 func requestOf[R any, P interface {
 	*R
 	request
 }](c map[string]any) P {
+	k := key{reflect.TypeFor[R]().Name(), reflect.ValueOf(c).Pointer()}
+	if v, ok := requests.Load(k); ok {
+		if cached, ok := v.(P); ok {
+			return cached
+		}
+	}
 	body, ok := c["request"].(map[string]any)
 	if !ok {
 		body = map[string]any{}
@@ -48,18 +61,12 @@ func requestOf[R any, P interface {
 	if err != nil {
 		panic(err)
 	}
-	key := reflect.TypeFor[R]().Name() + string(b)
-	if v, ok := requests.Load(key); ok {
-		if cached, ok := v.(P); ok {
-			return cached
-		}
-	}
 	var r R
 	p := P(&r)
 	if err := p.UnmarshalJSON(b); err != nil {
 		panic(err)
 	}
-	requests.Store(key, p)
+	requests.Store(k, p)
 	return p
 }
 
