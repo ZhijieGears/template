@@ -32,7 +32,7 @@ func main() {
 		}
 		p := ps[0]
 		own := p.Candidates[p.OwnIndex()]
-		cs, err := p.Cases("..")
+		cs, _, err := p.Cases("..")
 		if err != nil {
 			panic(err)
 		}

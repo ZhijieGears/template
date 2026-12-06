@@ -146,26 +146,6 @@ func TestCaseFilesKeepNumberText(t *testing.T) {
 	}
 }
 
-var notCompared = []string{"request", "params", "note", "source"}
-
-func results(c map[string]any, keys, echo []string) map[string]any {
-	r := map[string]any{}
-	for k, v := range c {
-		if !slices.Contains(notCompared, k) && !slices.Contains(echo, k) && !slices.ContainsFunc(keys, func(key string) bool { return strings.Split(key, ":")[0] == k }) {
-			r[k] = v
-		}
-	}
-	return r
-}
-
-func withoutEcho(got map[string]any, echo []string) map[string]any {
-	r := maps.Clone(got)
-	for _, k := range echo {
-		delete(r, k)
-	}
-	return r
-}
-
 type caseFile struct {
 	Operation string           `json:"operation"`
 	Echo      []string         `json:"echo"`
@@ -331,8 +311,8 @@ func caseProblems(s *httptest.Server, paths map[string]string, f caseFile, limit
 				out = append(out, fmt.Sprintf("%s: status %d %s %v", f.Operation, code, body, err))
 				continue
 			}
-			if want := results(c, nil, f.Echo); !casejson.Same(withoutEcho(got, f.Echo), want) {
-				out = append(out, fmt.Sprintf("%s %v:\n got  %v\n want %v", f.Operation, c["note"], got, want))
+			if !casejson.Matches(got, c, nil, f.Echo) {
+				out = append(out, fmt.Sprintf("%s %v:\n got  %v\n want %v", f.Operation, c["note"], got, casejson.Expected(c, nil, f.Echo)))
 			}
 		}
 		return out
@@ -382,8 +362,8 @@ func batchProblems(s *httptest.Server, path string, f caseFile, key, field strin
 			out = append(out, fmt.Sprintf("%s %v: %v", f.Operation, c["note"], err))
 			continue
 		}
-		if want := results(c, keys, f.Echo); !casejson.Same(withoutEcho(got.Results[i], f.Echo), want) {
-			out = append(out, fmt.Sprintf("%s %v %v %v:\n got  %v\n want %v", f.Operation, c["note"], item(c, keys), c["params"], got.Results[i], want))
+		if !casejson.Matches(got.Results[i], c, keys, f.Echo) {
+			out = append(out, fmt.Sprintf("%s %v %v %v:\n got  %v\n want %v", f.Operation, c["note"], item(c, keys), c["params"], got.Results[i], casejson.Expected(c, keys, f.Echo)))
 		}
 	}
 	return out

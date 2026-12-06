@@ -20,7 +20,7 @@ func TestPreparationOutsideTheTimedCalls(t *testing.T) {
 		Run:  func(in any) any { return in },
 	}}}
 	cases := []map[string]any{{"x": 1}, {"x": 2}, {"x": 3}}
-	cands := p.BenchCandidates(cases)
+	cands := p.BenchCandidates(cases, nil)
 	if prepared != len(cases) {
 		t.Fatalf("prepared %d times for %d cases", prepared, len(cases))
 	}
@@ -55,8 +55,20 @@ func TestPassesComparesNumbersByValue(t *testing.T) {
 		{"missing field", map[string]any{"sum": 1.1}, false},
 	} {
 		cand := Candidate{Name: c.name, Run: func(any) any { return c.out }}
-		if got := p.Passes(cand, cand.Input(k), k); got != c.want {
+		if got := p.Passes(cand, cand.Input(k), k, nil); got != c.want {
 			t.Errorf("%s: Passes = %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+func TestPassesLeavesOutSourceAndEcho(t *testing.T) {
+	var k map[string]any
+	if err := casejson.Decode([]byte(`{"x": 3, "sum": 2, "at": "t0", "source": "reference"}`), &k); err != nil {
+		t.Fatal(err)
+	}
+	p := Part{Name: "p", Input: []string{"x"}}
+	cand := Candidate{Name: "c", Run: func(any) any { return map[string]any{"sum": 2, "at": "t1"} }}
+	if !p.Passes(cand, cand.Input(k), k, []string{"at"}) {
+		t.Error("Passes = false for a candidate giving the result fields")
 	}
 }

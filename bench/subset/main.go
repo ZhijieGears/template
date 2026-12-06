@@ -28,7 +28,7 @@ func main() {
 		fail(err)
 	}
 	p := parts[0]
-	all, err := p.Cases("..")
+	all, echo, err := p.Cases("..")
 	if err != nil {
 		fail(err)
 	}
@@ -40,7 +40,7 @@ func main() {
 			fail(fmt.Errorf("bad index %q", s))
 		}
 		in := own.Input(all[i])
-		if !p.Passes(own, in, all[i]) {
+		if !p.Passes(own, in, all[i], echo) {
 			fail(fmt.Errorf("own fails case %q", all[i]["note"]))
 		}
 		cases = append(cases, in)

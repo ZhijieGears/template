@@ -18,7 +18,7 @@ func Run(part string, prepare func(c map[string]any) any, run func(in any) any) 
 		src, err := cases.Of(part)
 		if err == nil {
 			var cs []map[string]any
-			if cs, err = src.Read(part, ".."); err == nil {
+			if cs, _, err = src.Read(part, ".."); err == nil {
 				ins := make([]any, len(cs))
 				for i, c := range cs {
 					ins[i] = any(c)

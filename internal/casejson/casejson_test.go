@@ -39,11 +39,12 @@ func TestSameComparesNumbersByValue(t *testing.T) {
 	}
 }
 
-func TestEqualGoValuesAsJSON(t *testing.T) {
+func TestMatchesGoValuesAsJSON(t *testing.T) {
 	for _, c := range []struct {
-		name      string
-		got, want any
-		equal     bool
+		name  string
+		got   any
+		want  map[string]any
+		match bool
 	}{
 		{"float and number text", map[string]any{"sum": 1.1}, map[string]any{"sum": json.Number("1.10")}, true},
 		{"int64 beyond float64", map[string]any{"big": int64(9007199254740993)}, map[string]any{"big": json.Number("9007199254740992")}, false},
@@ -51,8 +52,36 @@ func TestEqualGoValuesAsJSON(t *testing.T) {
 			Sum float64 `json:"sum"`
 		}{1.1}, map[string]any{"sum": json.Number("1.1")}, true},
 	} {
-		if got := Equal(c.got, c.want); got != c.equal {
-			t.Errorf("%s: Equal = %v, want %v", c.name, got, c.equal)
+		if got := Matches(c.got, c.want, nil, nil); got != c.match {
+			t.Errorf("%s: Matches = %v, want %v", c.name, got, c.match)
 		}
+	}
+}
+
+func TestMatchesLeavesOutWhatIsNotCompared(t *testing.T) {
+	var c map[string]any
+	if err := Decode([]byte(`{"request": {"x": 1}, "params": {}, "note": "n", "source": "https://example.org", "x": 1, "at": "t0", "sum": 1.10}`), &c); err != nil {
+		t.Fatal(err)
+	}
+	inputs, echo := []string{"x:id"}, []string{"at"}
+	for _, k := range []struct {
+		name string
+		got  any
+		want bool
+	}{
+		{"result fields, echo differs", map[string]any{"sum": 1.1, "at": "t9"}, true},
+		{"result fields, no echo", map[string]any{"sum": 1.1}, true},
+		{"other value", map[string]any{"sum": 1.11, "at": "t0"}, false},
+		{"extra field", map[string]any{"sum": 1.1, "more": 1}, false},
+		{"a struct", struct {
+			Sum json.Number `json:"sum"`
+		}{"1.10"}, true},
+	} {
+		if Matches(k.got, c, inputs, echo) != k.want {
+			t.Errorf("%s: Matches = %v, want %v", k.name, !k.want, k.want)
+		}
+	}
+	if want := map[string]any{"sum": json.Number("1.10")}; !reflect.DeepEqual(Expected(c, inputs, echo), want) {
+		t.Errorf("Expected = %v, want %v", Expected(c, inputs, echo), want)
 	}
 }
