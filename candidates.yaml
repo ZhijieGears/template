@@ -5,7 +5,7 @@ load:
 functions:
   "docx 模板填充：占位、循环表格、条件段落、图片":
   - part: docx 模板填充
-    status: 进行中
+    status: 已选定
     note: 模板语言是 Mustache 规范 v1.4.3（不含 lambda），加上相等节 {{#字段=值}}、{{^字段=值}} 与图片标签 {{%字段}}；条件只写字段名，不写表达式。占位跨 run 拆开也认；节可以在段落内、跨段落、跨表格行（整行重复）；正文、页眉页脚、脚注尾注、批注都填；重复出来的图形 ID 重新编号；包的限额、DTD、压缩炸弹与模板错误报成问题，渲染受迭代、深度、输出大小与时间的限额。比较时各候选填同一批模板与数据，填出的文件按内容比（正文段落、各故事、图形 ID、部件名），不按字节
     refs:
     - title: ECMA-376 5th edition（ISO/IEC 29500:2016）Office Open XML，WordprocessingML 段落与 run（Part 1 第 17.3 节）
@@ -67,7 +67,7 @@ functions:
     - {name: Templater, project: 'https://templater.info/', version: 8.4.0, lang: csharp, license: Templater 商业许可, fit: {extras: 插件、Excel 与 Word 共用一套标签, released: '2026-09-21', commits: none, license_use: none, deploy: 单独的 .NET 或 JVM 服务，要付费许可, vulns: none}, why: '商业许可，要付费；要另起 .NET 或 JVM 服务'}
   "xlsx 模板填充：公式、样式、条件格式、大数据流式写":
   - part: xlsx 模板填充
-    status: 进行中
+    status: 已选定
     note: 同一套模板语言写在单元格里：一行里从 {{#x}} 到 {{/x}} 的整行、或跨几行的行块按数据重复；单元格只有一个占位时按值的类型写成数字、布尔或文本；公式、合并单元格、超链接、条件格式、数据验证、定义名、表、图表与批注的引用跟着行移动，计算链去掉并要求打开时重算。比较时各候选填同一批模板，按内容比（单元格的类型与值、合并、超链接、条件格式、验证、定义名、表、部件名）
     refs:
     - title: ECMA-376 5th edition（ISO/IEC 29500:2016），SpreadsheetML（Part 1 第 18 节）
@@ -105,7 +105,7 @@ functions:
     - {name: NPOI, project: 'https://github.com/nissl-lab/npoi', version: 2.8.1, lang: csharp, license: Apache-2.0, fit: {extras: xls、doc 与全部 Office 部件, released: '2026-09-22', commits: 667, license_use: project, deploy: 单独的 .NET 服务, vulns: none}, why: '没有模板语言，只是对象模型；要另起 .NET 运行时'}
     - {name: xlsx-populate, project: 'https://github.com/dtjohnson/xlsx-populate', version: 1.21.0, lang: javascript, license: MIT, fit: {extras: 加密、样式, released: '2025-09-09', commits: 0, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: '没有模板语言，只是对象模型；近一年没有提交'}
   - part: xlsx 大数据流式写
-    status: 进行中
+    status: 已选定
     note: 同一个模板配大数据：标题行、加粗的表头、五列的一个行节、末行，数据 20000 行（数字、文本与要转义的字符）；一个请求一份。比较的是写出的工作表的单元格（类型与值），各候选从同一个模板文件出发
     refs:
     - title: ECMA-376 5th edition（ISO/IEC 29500:2016），SpreadsheetML（Part 1 第 18 节）
@@ -123,15 +123,15 @@ functions:
         javascript: [ExcelJS, xlsx-template]
       new: none
       sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, OSV, kb知识库]
-    rewrite: {condition: flawed, why: '能打开模板再流式写的只有自己写的与在 excelize 上另写的那一层；excelize 那一层慢约 40%、分配多约 20%，xlsx-template 慢近 6 倍；只能从空白写的（rust_xlsxwriter、XlsxWriter）缺核心功能'}
+    rewrite: {condition: flawed, why: '能打开模板再流式写的只有自己写的与在 excelize 上另写的那一层；excelize 那一层慢约 40%、分配多约 20%，xlsx-template 慢 6 倍多；只能从空白写的（rust_xlsxwriter、XlsxWriter）缺核心功能'}
     candidates:
     - {own: true, lang: go, uses: [archive/zip、encoding/xml（Go 1.27.4 标准库）], cases: 1/1, ns: [81977735, 82340261], cpu: [108844308, 109350571], alloc: [52463533, 52463064], mem: [105568], chosen: true}
-    - {name: excelize, project: 'https://github.com/xuri/excelize', version: v2.11.1, lang: go, license: BSD-3-Clause, roles: [measured, reference], fit: {extras: 读写全部单元格、样式、图表、透视表, released: '2026-11-02', commits: 147, license_use: project, deploy: 进程内纯 Go, vulns: none}, out: slower, cases: 1/1, ns: [116209231, 116586172], cpu: [140661333, 140755667], alloc: [62823342, 62818801], mem: [858896], why: '同一个 20000 行的用例上它约 130 ms、分配 62.8 MB，自己写的约 93 ms、52.4 MB；它没有模板语言，对比程序里行的重复、占位替换是在它的 StreamWriter 上另写的，选它等于自己写这一部分再多一层依赖'}
+    - {name: excelize, project: 'https://github.com/xuri/excelize', version: v2.11.1, lang: go, license: BSD-3-Clause, roles: [measured, reference], fit: {extras: 读写全部单元格、样式、图表、透视表, released: '2026-11-02', commits: 147, license_use: project, deploy: 进程内纯 Go, vulns: none}, out: slower, cases: 1/1, ns: [116209231, 116586172], cpu: [140661333, 140755667], alloc: [62823342, 62818801], mem: [858896], why: '同一个 20000 行的用例上它约 116 ms、CPU 141 ms、分配 62.8 MB、常驻 859 KB，自己写的约 82 ms、109 ms、52.5 MB、106 KB，两轮相差不到 1%；它没有模板语言，对比程序里行的重复、占位替换是在它的 StreamWriter 上另写的，选它等于自己写这一部分再多一层依赖'}
     - {name: rust_xlsxwriter, project: 'https://github.com/jmcnamara/rust_xlsxwriter', version: 0.105.0, lang: rust, license: MIT OR Apache-2.0, fit: {extras: constant_memory 流式写、图表、表格, released: '2026-11-29', commits: 118, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: '只能从空白写，打不开模板：模板里的样式、条件格式、定义名等都要在代码里重建，不是模板填充（缺核心功能）'}
     - {name: XlsxWriter, project: 'https://github.com/jmcnamara/XlsxWriter', version: 3.3.5, lang: python, license: BSD-2-Clause, fit: {extras: constant_memory 流式写、图表, released: '2026-11-29', commits: 54, license_use: project, deploy: Python 子进程或服务, vulns: none}, why: '只能从空白写，打不开模板（同 rust_xlsxwriter）；与 rust_xlsxwriter 同一个作者、同一种设计'}
     - {name: Apache POI, project: 'https://github.com/apache/poi', version: 6.0.0, lang: java, license: Apache-2.0, fit: {extras: SXSSF 流式写、全部 Office 格式, released: '2026-10-22', commits: 828, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: '没有模板语言，SXSSF 只能流式写新行，模板里已有的行之后的部分要自己挪；要单独起 JVM 服务；进程内同类的写法由 excelize 实测代表'}
     - {name: ExcelJS, project: 'https://github.com/exceljs/exceljs', version: 4.4.0, lang: javascript, license: MIT, fit: {extras: 流式读写, released: '2023-10-19', commits: 0, license_use: project, deploy: Node.js 子进程或服务, vulns: none}, why: '近一年没有提交，最近一次发布在 2023-10；没有模板语言'}
-    - {name: xlsx-template, project: 'https://github.com/optilude/xlsx-template', version: 1.4.7, lang: javascript, license: MIT, roles: [measured], fit: {extras: 图片、数组按列展开, released: '2026-01-17', commits: 11, license_use: project, deploy: Node.js 子进程或服务（依赖里有 image-size 1.2.1）, vulns: 'image-size 1.2.1（它的依赖，npm audit 判为高危）：GHSA-5p2g-fcmc-qvqq（JXL 与 HEIF 解析死循环）、GHSA-w3rx-r6r6-pgpr（ICNS 解析死循环）'}, cases: 1/1, ns: [532599766, 519371970], cpu: [726923500, 720130000], alloc: [173464297, 182741409], mem: [31125810], out: vulns, why: '依赖里有未修的高危漏洞（见 vulns），没通过适配，以后不再计时；原生形态（单次试跑过 1/1）：约 545 ms、分配约 173–183 MB，是自己写的近 6 倍与 3 倍多；模板的表行在计时前改写成它的 ${table:列表.字段}'}
+    - {name: xlsx-template, project: 'https://github.com/optilude/xlsx-template', version: 1.4.7, lang: javascript, license: MIT, roles: [measured], fit: {extras: 图片、数组按列展开, released: '2026-01-17', commits: 11, license_use: project, deploy: Node.js 子进程或服务（依赖里有 image-size 1.2.1）, vulns: 'image-size 1.2.1（它的依赖，npm audit 判为高危）：GHSA-5p2g-fcmc-qvqq（JXL 与 HEIF 解析死循环）、GHSA-w3rx-r6r6-pgpr（ICNS 解析死循环）'}, cases: 1/1, ns: [532599766, 519371970], cpu: [726923500, 720130000], alloc: [173464297, 182741409], mem: [31125810], out: vulns, why: '依赖里有未修的高危漏洞（见 vulns），没通过适配，以后不再计时；原生形态（单次试跑过 1/1）：约 545 ms、分配约 173–183 MB，是自己写的 6 倍多与 3 倍多；模板的表行在计时前改写成它的 ${table:列表.字段}'}
     - {name: dhatim/fastexcel, project: 'https://github.com/dhatim/fastexcel', version: 0.20.3, lang: java, license: Apache-2.0, fit: {extras: 流式读, released: '2026-11-22', commits: 112, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: '只能从空白写，打不开模板（同 rust_xlsxwriter）；要单独起 JVM 服务'}
     - {name: libxlsxwriter, project: 'https://github.com/jmcnamara/libxlsxwriter', version: v1.2.5, lang: c_cpp, license: BSD-2-Clause, fit: {extras: constant_memory 流式写、图表, released: '2026-11-24', commits: 30, license_use: project, deploy: cgo 或单独的服务, vulns: none}, why: '只能从空白写，打不开模板（与 rust_xlsxwriter 同一个作者、同一种设计）'}
     - {name: Apache Fesod, project: 'https://github.com/apache/fesod', version: 2.1.0-incubating, lang: java, license: Apache-2.0, fit: {extras: 读写大表、按注解映射, released: '2026-10-07', commits: 336, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: '模板填充可以分批写入，但要单独起 JVM 服务；进程内的同类写法由 excelize 实测代表'}
@@ -139,7 +139,7 @@ functions:
     - {name: Open XML SDK, project: 'https://github.com/dotnet/Open-XML-SDK', version: 3.5.1, lang: csharp, license: MIT, fit: {extras: 强类型读写全部部件、OpenXmlWriter 流式写, released: '2026-03-18', commits: 86, license_use: project, deploy: 单独的 .NET 服务, vulns: none}, why: '没有模板语言，OpenXmlWriter 只是流式写 XML，行的重复与占位要自己写；要另起 .NET 运行时'}
   pptx 模板填充:
   - part: pptx 模板填充
-    status: 进行中
+    status: 已选定
     note: 同一套模板语言写在幻灯片与备注的文本框、表格里：段落与 run 的处理同 docx（DrawingML 的 a:p、a:r），节可以重复段落、表格行；图片标签是文本框里唯一的文字时，整个形状换成图片，位置与大小用形状的；每张幻灯片里重复出来的形状 ID 重新编号。不重复整张幻灯片。比较按内容（每个形状的文本、表格、图片、ID 与备注、部件名）
     refs:
     - title: ECMA-376 5th edition（ISO/IEC 29500:2016），PresentationML 与 DrawingML（Part 1 第 19、20、21 节）
@@ -179,7 +179,7 @@ functions:
     - {name: tkrotoff/PptxTemplater, project: 'https://github.com/tkrotoff/PptxTemplater', version: none, lang: csharp, license: 未声明, fit: {extras: none, released: none, commits: 0, license_use: none, deploy: 单独的 .NET 服务, vulns: none}, why: '仓库已归档，2013 年以后没有提交，没有许可证'}
   一份模板、多份数据的批量生成:
   - part: 批量生成
-    status: 进行中
+    status: 已选定
     note: 一个请求带一份模板与最多 1000 份数据（三种 Office 格式都是），模板只解析一次，每份数据各出一个文件、各带自己的问题；时间限额管整个请求。比较时用三个用例文件里每个出文件的用例，各配 100 份同样的数据为一个请求，每份结果都要等于那个用例的结果；读数按一个请求（100 份）计
     refs:
     - title: Mustache 规范 v1.4.3
@@ -209,7 +209,7 @@ functions:
     - {name: Aspose.Words, project: 'https://products.aspose.com/words/', version: 26.11.0, lang: csharp, license: Aspose 商业许可, fit: {extras: 邮件合并、LINQ Reporting 模板、全部格式的转换, released: '2026-11-10', commits: none, license_use: none, deploy: 单独的 .NET 或 JVM 服务，要付费许可, vulns: none}, why: '同 docx 部分：商业许可，要付费；模板是表达式；要另起 .NET 或 JVM 服务'}
   模板语言沙箱渲染:
   - part: 文本模板沙箱渲染
-    status: 进行中
+    status: 已选定
     note: 纯文本的 Mustache（规范 v1.4.3 的插值、节、反节、注释、局部模板、分隔符，不含 lambda）加相等节；HTML 转义或不转义；数字保留 JSON 原文；一个请求最多 1000 份数据。沙箱：模板只能读给它的数据，不能调用函数、不能读文件；迭代次数、嵌套深度（含局部模板的递归）、输出大小与时间都有限额，可以配置。比较时各候选跑同一批用例：规范的全部用例加上这个 Gear 自己的
     refs:
     - title: Mustache 规范 v1.4.3（interpolation、sections、inverted、comments、partials、delimiters）
