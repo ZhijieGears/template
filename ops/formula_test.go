@@ -50,6 +50,7 @@ func TestFormulaReferences(t *testing.T) {
 		"Z0z9À!A1":                        "«Z0z9À!A1»",
 		"Sheet1:!A1":                      "Sheet1:!«A1»",
 		"1:2x":                            "1:2x",
+		"A000000001+A9":                   "A000000001+«A9»",
 	} {
 		ps := parseFormula(f)
 		if got := marked(ps); got != want {
