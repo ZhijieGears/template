@@ -33,8 +33,6 @@ type fpiece struct {
 func parseFormula(f string) []fpiece {
 	var out []fpiece
 	var lit strings.Builder
-	// sheetRef handles the reference after a sheet prefix f[i:j] that ends in "!": it moves only when the prefix
-	// names one sheet of this workbook.
 	sheetRef := func(i, j int, name string, movable bool) int {
 		r, end := parseRef(f, j)
 		if r == nil {
@@ -64,9 +62,10 @@ func parseFormula(f string) []fpiece {
 		case c == '[':
 			j := i
 			for depth := 0; j < len(f); {
-				if f[j] == '[' {
+				switch f[j] {
+				case '[':
 					depth++
-				} else if f[j] == ']' {
+				case ']':
 					depth--
 				}
 				j++
@@ -183,10 +182,8 @@ func cellAt(f string, i int) (col, row int, absCol, absRow bool, end int, ok boo
 		j++
 	}
 	s := j
-	// Three letters reach XFD. The bound keeps col from overflowing; a fourth letter read or left makes no reference,
-	// as col passes maxCols or rowAt fails on the letter.
-	for j < len(f) && j-s < 3 && (f[j] >= 'A' && f[j] <= 'Z' || f[j] >= 'a' && f[j] <= 'z') {
-		col = col*26 + int(f[j]|0x20-'a'+1)
+	for j < len(f) && (f[j] >= 'A' && f[j] <= 'Z' || f[j] >= 'a' && f[j] <= 'z') {
+		col = min(col*26+int(f[j]|0x20-'a'+1), maxCols+1)
 		j++
 	}
 	if j == s || col > maxCols {
@@ -196,7 +193,6 @@ func cellAt(f string, i int) (col, row int, absCol, absRow bool, end int, ok boo
 	return col, row, absCol, absRow, end, ok
 }
 
-// rowAt reads at most eight digits; a ninth leaves end on a digit, which every caller rejects as not ending the reference.
 func rowAt(f string, i int) (row int, abs bool, end int, ok bool) {
 	j := i
 	if j < len(f) && f[j] == '$' {

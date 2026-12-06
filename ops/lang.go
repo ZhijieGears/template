@@ -266,13 +266,14 @@ func (b *Budget) Iterate(t string) error {
 	return b.Tick()
 }
 
-// Tick reads the clock and the context once every 256 steps. Counting the steps down instead of up would give the
-// same checks: -256&255 is 0 as 256&255 is.
+const tickEvery = 256
+
 func (b *Budget) Tick() error {
 	b.steps++
-	if b.steps&255 != 0 {
+	if b.steps < tickEvery {
 		return nil
 	}
+	b.steps = 0
 	if err := b.ctx.Err(); err != nil {
 		return &ErrCanceled{Err: err}
 	}

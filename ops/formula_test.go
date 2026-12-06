@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// marked writes a parsed formula with each movable reference in «».
 func marked(ps []fpiece) string {
 	var b strings.Builder
 	for _, p := range ps {

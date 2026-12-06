@@ -290,7 +290,6 @@ func paraOf(n *Node, d dialect) *Node {
 
 func wrap(open, shut *Node, d dialect) error {
 	a, b := ancestors(open), ancestors(shut)
-	// Both tags are runs of their own, so neither holds the other and the two paths part before either ends.
 	k := 0
 	for a[k] == b[k] {
 		k++

@@ -200,7 +200,7 @@ type limitedPart struct {
 
 func (l *limitedPart) Read(b []byte) (int, error) {
 	n, err := l.rc.Read(b)
-	l.p.inflated += uint64(n)
+	l.p.inflated += uint64(n) //nolint:gosec // io.Reader: 0 <= n <= len(p), https://pkg.go.dev/io#Reader
 	if l.p.inflated > l.p.limits.UnpackedBytes {
 		return n, fileErr(ProblemTooLarge, "parts inflate past %d bytes", l.p.limits.UnpackedBytes)
 	}

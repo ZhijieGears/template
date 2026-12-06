@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// slideFile is a presentation of one slide whose root declares ns and whose shape tree holds shapes.
 func slideFile(t *testing.T, ns, shapes string) []byte {
 	t.Helper()
 	ct := `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/ppt/presentation.xml" ContentType="` + ox + `presentationml.presentation.main+xml"/></Types>`

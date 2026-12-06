@@ -21,7 +21,6 @@ type renderer interface {
 	render(ctx context.Context, data map[string]any, l Limits) ([]byte, error)
 }
 
-// unzipped gives every part of a package by its part name.
 func unzipped(t *testing.T, b []byte) map[string]string {
 	t.Helper()
 	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
@@ -57,8 +56,6 @@ func filled[T renderer](t *testing.T, compile func([]byte, Limits) (T, error), f
 	return unzipped(t, b)
 }
 
-// wordFile is a Word package whose document body is body; stories are header parts by name, with their markup
-// inside w:hdr.
 func wordFile(t *testing.T, relType, body string, headers ...string) []byte {
 	t.Helper()
 	ct := `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
@@ -198,7 +195,7 @@ func TestStoriesOnlyFromInternalRelationshipsToPartsThatExist(t *testing.T) {
 
 func TestInPartNamesThePartOnce(t *testing.T) {
 	fe := &FileError{Problem: ProblemMalformed, Detail: "x"}
-	if got := inPart(fe, "/a"); got != fe {
+	if got := inPart(fe, "/a"); !errors.Is(got, fe) || got.Error() != fe.Error() {
 		t.Errorf("file error changed: %v", got)
 	}
 	var re *RenderError

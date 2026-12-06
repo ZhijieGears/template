@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -19,7 +20,7 @@ func TestTagErrorsNameTheTag(t *testing.T) {
 	} {
 		_, _, err := nextTag(c.s, 0, "{{", "}}")
 		var got string
-		if re, ok := err.(*RenderError); ok {
+		if re := (*RenderError)(nil); errors.As(err, &re) {
 			got = re.Tag
 			if re.Error() != string(re.Code)+"  "+re.Tag {
 				t.Errorf("error text %q", re.Error())
@@ -45,13 +46,13 @@ func TestBudgetAllowsItsLimits(t *testing.T) {
 			t.Fatalf("iteration %d: %v", i+1, err)
 		}
 	}
-	if err := b.Iterate("{{#a}}"); err == nil || err.(*RenderError).Code != ProblemIterations {
+	if err := b.Iterate("{{#a}}"); problemOf2(err) != string(ProblemIterations) {
 		t.Errorf("fourth iteration: %v", err)
 	}
 	if b.Enter("a") != nil || b.Enter("b") != nil {
 		t.Error("depth 2 refused")
 	}
-	if err := b.Enter("c"); err == nil || err.(*RenderError).Code != ProblemDepth {
+	if err := b.Enter("c"); problemOf2(err) != string(ProblemDepth) {
 		t.Errorf("depth 3: %v", err)
 	}
 	b.Leave()
@@ -62,7 +63,7 @@ func TestBudgetAllowsItsLimits(t *testing.T) {
 	if b.Wrote(10) != nil {
 		t.Error("10 bytes refused")
 	}
-	if err := b.Wrote(1); err == nil || err.(*RenderError).Code != ProblemOutput {
+	if err := b.Wrote(1); problemOf2(err) != string(ProblemOutput) {
 		t.Errorf("11 bytes: %v", err)
 	}
 }
@@ -77,7 +78,7 @@ func TestBudgetLooksAtTheClockEvery256Steps(t *testing.T) {
 			t.Fatalf("step %d: %v", i, err)
 		}
 	}
-	if err := b.Tick(); err == nil || err.(*RenderError).Code != ProblemTime {
+	if err := b.Tick(); problemOf2(err) != string(ProblemTime) {
 		t.Errorf("step 256: %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -87,7 +88,7 @@ func TestBudgetLooksAtTheClockEvery256Steps(t *testing.T) {
 	for range 256 {
 		err = b.Tick()
 	}
-	if _, ok := err.(*ErrCanceled); !ok {
+	if ce := (*ErrCanceled)(nil); !errors.As(err, &ce) {
 		t.Errorf("canceled: %v", err)
 	}
 }

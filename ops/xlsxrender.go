@@ -152,7 +152,6 @@ func (x *xrender) rows(r *fref, cur *xsheet, path []pathElem) (*fref, bool) {
 		out.r1, out.r2 = row, row
 		return &out, true
 	}
-	// Only pickOne can fail to map: a range's ends map to the first and last rows around an empty repetition.
 	a, _ := mapRow(ii, sh.root, r.r1, pickFirst, path)
 	z, _ := mapRow(ii, sh.root, r.r2, pickLast, path)
 	if a > z || a < 1 || z > maxRows {
@@ -534,7 +533,6 @@ func (e *emitter) filled(c *xcell, st stack, shut string) error {
 	}
 	o.WriteString(c.attrs + ` t="inlineStr"><` + pre + "is>")
 	o.Write(r.out.Bytes())
-	// The text renderer has counted these bytes; the row counts only the rest.
 	e.counted += r.out.Len()
 	o.WriteString("</" + pre + "is>" + shut)
 	return nil

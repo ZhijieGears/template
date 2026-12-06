@@ -23,7 +23,6 @@ type bookSpec struct {
 	workbook string
 }
 
-// bookFile is a workbook package: sheet i is xl/worksheets/sheet<i+1>.xml with relationship rId<i+1>.
 func bookFile(t *testing.T, b bookSpec) []byte {
 	t.Helper()
 	ct := `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="` + ox + `spreadsheetml.sheet.main+xml"/></Types>`
@@ -166,7 +165,8 @@ func TestSheetWithoutSectionsKeepsItsParts(t *testing.T) {
 
 func TestCalculationChainGoes(t *testing.T) {
 	sheet := ws(`<sheetData>` + rowOf("1", istr("A1", "{{#a}}x"), istr("B1", "{{/a}}")) + `</sheetData>`)
-	file := bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: sheet}},
+	file := bookFile(t, bookSpec{
+		sheets:   []xsheetSpec{{name: "S", xml: sheet}},
 		wbRels:   []string{`<Relationship Id="c" Type="` + transitional + `calcChain" Target="calcChain.xml"/>`, `<Relationship Id="e" Type="` + transitional + `x" Target="https://example.com/x" TargetMode="External"/>`},
 		parts:    []zpart{{name: "xl/calcChain.xml", data: []byte(`<calcChain ` + sNS + `/>`)}},
 		workbook: `<workbook ` + sNS + `><sheets>{{sheets}}</sheets></workbook>`})
@@ -338,7 +338,6 @@ func TestOutputBytesCountTheRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// What the rows of the sheet write counts, from the start of the part.
 	sheetXML := unzipped(t, b)["/xl/worksheets/sheet1.xml"]
 	rows := sheetXML[:strings.Index(sheetXML, "</sheetData>")]
 	l := DefaultLimits()

@@ -64,7 +64,6 @@ func imageShapes(doc *Node) error {
 			return bad
 		}
 		alone := true
-		// Another tag shows as a section wrapper or as the text of its own run, which keeps the tag's text.
 		sp.Walk(func(n *Node) bool {
 			if n != run && (n.Kind == TplNode || n.Is(NsA, "t") && n.Parent != run && n.AllText() != "") {
 				alone = false
