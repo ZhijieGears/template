@@ -23,6 +23,7 @@ import (
 	"github.com/ZhijieGears/gearkit/go/datapack"
 	"go.yaml.in/yaml/v4"
 
+	"github.com/ZhijieGears/template/internal/casejson"
 	"github.com/ZhijieGears/template/internal/describe"
 )
 
@@ -90,22 +91,15 @@ func described(t *testing.T, r map[string]any) {
 		t.Fatalf("filled file: %v", err)
 	}
 	j, _ := json.Marshal(d)
-	r["file"] = decodeJSON(t, j)
-}
-
-func decodeJSON(t *testing.T, b []byte) map[string]any {
-	t.Helper()
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.UseNumber()
 	var v map[string]any
-	if err := d.Decode(&v); err != nil {
+	if err := casejson.Decode(j, &v); err != nil {
 		t.Fatal(err)
 	}
-	return v
+	r["file"] = v
 }
 
 func item(c map[string]any, keys []string) any {
-	if len(keys) == 1 {
+	if len(keys) == 1 && !strings.Contains(keys[0], ":") {
 		return c[keys[0]]
 	}
 	m := map[string]any{}
@@ -127,6 +121,51 @@ func results(c map[string]any, keys []string) map[string]any {
 		}
 	}
 	return r
+}
+
+func TestItemTakesTheBatchFields(t *testing.T) {
+	c := map[string]any{"a": 1.0, "a_text": "x", "b": true, "params": map[string]any{}}
+	for _, k := range []struct {
+		keys []string
+		want any
+	}{
+		{[]string{"a"}, 1.0},
+		{[]string{"a_text:a"}, map[string]any{"a": "x"}},
+		{[]string{"a_text:a", "b"}, map[string]any{"a": "x", "b": true}},
+	} {
+		if got := item(c, k.keys); !reflect.DeepEqual(got, k.want) {
+			t.Errorf("item(%v) = %v, want %v", k.keys, got, k.want)
+		}
+	}
+}
+
+func TestCaseFilesKeepNumberText(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "op.json")
+	if err := os.WriteFile(path, []byte(`{"operation": "op", "cases": [{"a": 1.10, "b": "1.10"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := readCases(t, path)
+	if want := []map[string]any{{"a": json.Number("1.10"), "b": "1.10"}}; f.Operation != "op" || !reflect.DeepEqual(f.Cases, want) {
+		t.Errorf("got %#v", f)
+	}
+}
+
+type caseFile struct {
+	Operation string           `json:"operation"`
+	Cases     []map[string]any `json:"cases"`
+}
+
+func readCases(t *testing.T, path string) caseFile {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f caseFile
+	if err := casejson.Decode(raw, &f); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	return f
 }
 
 func post(t *testing.T, url string, body any) (int, string, []byte) {
@@ -192,16 +231,7 @@ func TestCasesOverHTTP(t *testing.T) {
 
 func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, files []string) {
 	for _, path := range files {
-		raw, _ := os.ReadFile(path)
-		var f struct {
-			Operation string           `json:"operation"`
-			Cases     []map[string]any `json:"cases"`
-		}
-		d := json.NewDecoder(bytes.NewReader(raw))
-		d.UseNumber()
-		if err := d.Decode(&f); err != nil {
-			t.Fatal(err)
-		}
+		f := readCases(t, path)
 		in, ok := batch[f.Operation]
 		if !ok {
 			t.Fatalf("%s: no batch field for %s", path, f.Operation)
@@ -210,13 +240,13 @@ func casesOverHTTP(t *testing.T, s *httptest.Server, paths map[string]string, fi
 			for _, c := range f.Cases {
 				code, _, body := post(t, s.URL+paths[f.Operation], c["request"])
 				var got map[string]any
-				if code != http.StatusOK || json.Unmarshal(body, &got) != nil {
+				if code != http.StatusOK || casejson.Decode(body, &got) != nil {
 					t.Fatalf("%s: status %d %s", f.Operation, code, body)
 				}
 				want := maps.Clone(c)
 				delete(want, "request")
 				delete(want, "note")
-				if !reflect.DeepEqual(got, want) {
+				if !casejson.Same(got, want) {
 					t.Errorf("%s %v:\n got  %v\n want %v", f.Operation, c["note"], got, want)
 				}
 			}
@@ -256,7 +286,7 @@ func postBatch(t *testing.T, s *httptest.Server, path, op, key, field string, ke
 		t.Fatalf("%s: status %d %s", op, code, body)
 	}
 	var got struct{ Results []map[string]any }
-	if err := json.Unmarshal(body, &got); err != nil {
+	if err := casejson.Decode(body, &got); err != nil {
 		t.Fatal(err)
 	}
 	if len(got.Results) != len(cases) {
@@ -264,7 +294,7 @@ func postBatch(t *testing.T, s *httptest.Server, path, op, key, field string, ke
 	}
 	for i, c := range cases {
 		described(t, got.Results[i])
-		if want := results(c, keys); !reflect.DeepEqual(got.Results[i], want) {
+		if want := results(c, keys); !casejson.Same(got.Results[i], want) {
 			t.Errorf("%s %v %v %v:\n got  %v\n want %v", op, c["note"], item(c, keys), c["params"], got.Results[i], want)
 		}
 	}
