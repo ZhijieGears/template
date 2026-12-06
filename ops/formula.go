@@ -183,11 +183,13 @@ func cellAt(f string, i int) (col, row int, absCol, absRow bool, end int, ok boo
 		j++
 	}
 	s := j
-	for j < len(f) && j-s < 4 && (f[j] >= 'A' && f[j] <= 'Z' || f[j] >= 'a' && f[j] <= 'z') {
+	// Three letters reach XFD. The bound keeps col from overflowing; a fourth letter read or left makes no reference,
+	// as col passes maxCols or rowAt fails on the letter.
+	for j < len(f) && j-s < 3 && (f[j] >= 'A' && f[j] <= 'Z' || f[j] >= 'a' && f[j] <= 'z') {
 		col = col*26 + int(f[j]|0x20-'a'+1)
 		j++
 	}
-	if j == s || j-s > 3 || col > maxCols {
+	if j == s || col > maxCols {
 		return 0, 0, false, false, 0, false
 	}
 	row, absRow, end, ok = rowAt(f, j)

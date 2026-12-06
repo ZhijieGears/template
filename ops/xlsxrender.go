@@ -612,12 +612,13 @@ func (x *xrender) other(p xpart) ([]byte, error) {
 			if i < 0 {
 				break
 			}
+			i += len("<x:Row>")
 			j := bytes.Index(rest[i:], []byte("</x:Row>"))
 			if j < 0 {
 				break
 			}
-			b.Write(rest[:i+7])
-			b.WriteString(x.zeroRow(string(rest[i+7:i+j]), p.sheet))
+			b.Write(rest[:i])
+			b.WriteString(x.zeroRow(string(rest[i:i+j]), p.sheet))
 			rest = rest[i+j:]
 		}
 		b.Write(rest)

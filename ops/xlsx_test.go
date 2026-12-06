@@ -84,13 +84,13 @@ func TestSheetObjectsFollowTheRows(t *testing.T) {
 		`<dataValidations><dataValidation sqref="B2"><formula1>$A$2</formula1><formula2>$A$3</formula2></dataValidation></dataValidations>` +
 		`<hyperlinks><hyperlink ref="A2" r:id="h"/><hyperlink location="x"/></hyperlinks>`)
 	sheetT := ws(`<sheetData>` + rowOf("1", istr("A1", "{{title}}")) + `</sheetData><mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>`)
-	drawing := `<xdr:wsDr ` + xdr + `><xdr:twoCellAnchor><xdr:from><xdr:row xml:space="preserve">2</xdr:row></xdr:from><xdr:to><xdr:row>0</xdr:row></xdr:to>` +
+	drawing := `<xdr:wsDr ` + xdr + `><xdr:twoCellAnchor><xdr:from><xdr:col>2</xdr:col><xdr:row xml:space="preserve">2</xdr:row></xdr:from><xdr:to><xdr:row>0</xdr:row></xdr:to>` +
 		`<xdr:ext><xdr:row>2</xdr:row></xdr:ext></xdr:twoCellAnchor></xdr:wsDr>`
 	chart := `<c:chartSpace xmlns:c="` + nsChart + `"><c:f xml:space="preserve">S!$A$2:$A$2</c:f><c:f>T!$A$1</c:f></c:chartSpace>`
 	comments := `<comments ` + sNS + `><commentList><comment ref="A3"><text/></comment><comment ref="A2:A3"/></commentList></comments>`
 	table := `<table ` + sNS + ` ref="A1:A3"><autoFilter ref="A1:A3"/><sortState ref="A2:A3"/><tableColumns><tableColumn ref="A9" name="x"/></tableColumns></table>`
-	vml := `<xml><x:Row>2</x:Row><x:Row>x</x:Row><x:Row>0</x:Row><x:Row>7`
-	pivot := `<pivotCacheDefinition ` + sNS + `><cacheSource><worksheetSource ref="A1:A3" sheet="s"/></cacheSource><x><worksheetSource ref="A1:A3" sheet="T"/><worksheetSource ref="A1:A3"/></x></pivotCacheDefinition>`
+	vml := `<x:Row>2</x:Row><x:Row></x:Row><x:Row>2</x:Row><x:Row>x</x:Row><x:Row>0</x:Row><x:Row>7`
+	pivot := `<pivotCacheDefinition ` + sNS + `><cacheSource><worksheetSource ref="A1:A3" sheet="s"/></cacheSource><x><worksheetSource ref="A1:A3" sheet="T"/><worksheetSource ref="A1:A3"/><worksheetSource ref="A1:A3" sheet="Nope"/><cacheField ref="A1:A3" sheet="s"/></x></pivotCacheDefinition>`
 	file := bookFile(t, bookSpec{
 		sheets: []xsheetSpec{
 			{name: "S", xml: sheetS, rels: []string{
@@ -140,19 +140,19 @@ func TestSheetObjectsFollowTheRows(t *testing.T) {
 		`<dataValidations><dataValidation sqref="B2:B4"><formula1>$A$2</formula1><formula2>$A$5</formula2></dataValidation></dataValidations>`,
 		`<hyperlinks><hyperlink ref="A2" r:id="h"/><hyperlink ref="A3" r:id="h"/><hyperlink ref="A4" r:id="h"/><hyperlink location="x"/></hyperlinks>`)
 	contains(t, "sheet T", parts["/xl/worksheets/sheet2.xml"], `<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>`, `<t xml:space="preserve">T</t>`)
-	contains(t, "drawing", parts["/xl/drawings/drawing1.xml"], `<xdr:from><xdr:row>4</xdr:row></xdr:from><xdr:to><xdr:row>0</xdr:row></xdr:to><xdr:ext><xdr:row>2</xdr:row></xdr:ext>`)
+	contains(t, "drawing", parts["/xl/drawings/drawing1.xml"], `<xdr:from><xdr:col>2</xdr:col><xdr:row>4</xdr:row></xdr:from><xdr:to><xdr:row>0</xdr:row></xdr:to><xdr:ext><xdr:row>2</xdr:row></xdr:ext>`)
 	contains(t, "chart", parts["/xl/charts/chart1.xml"], `<c:f>S!$A$2:$A$4</c:f><c:f>T!$A$1</c:f>`)
 	contains(t, "chart of the other sheet", parts["/xl/charts/chart2.xml"], `<c:f>S!$A$5</c:f>`)
 	contains(t, "comments", parts["/xl/comments1.xml"], `<comments `+sNS+`><commentList><comment ref="A5"><text/></comment><comment ref="A2:A3"/></commentList></comments>`)
 	if got := parts["/xl/comments2.xml"]; got != `<comments `+sNS+`><commentList><comment ref="A1"/></commentList></comments>` {
 		t.Errorf("comments of a sheet without sections: %s", got)
 	}
-	if got := parts["/xl/drawings/vml1.vml"]; got != `<xml><x:Row>4</x:Row><x:Row>x</x:Row><x:Row>0</x:Row><x:Row>7` {
+	if got := parts["/xl/drawings/vml1.vml"]; got != `<x:Row>4</x:Row><x:Row></x:Row><x:Row>4</x:Row><x:Row>x</x:Row><x:Row>0</x:Row><x:Row>7` {
 		t.Errorf("vml: %s", got)
 	}
 	contains(t, "table", parts["/xl/tables/table1.xml"], ` ref="A1:A5"><autoFilter ref="A1:A5"/><sortState ref="A2:A5"/><tableColumns><tableColumn ref="A9" name="x"/>`)
 	contains(t, "pivot cache", parts["/xl/pivotCache/def1.xml"], `refreshOnLoad="1"`, `<worksheetSource ref="A1:A5" sheet="s"/>`,
-		`<worksheetSource ref="A1:A3" sheet="T"/><worksheetSource ref="A1:A3"/>`)
+		`<worksheetSource ref="A1:A3" sheet="T"/><worksheetSource ref="A1:A3"/><worksheetSource ref="A1:A3" sheet="Nope"/><cacheField ref="A1:A3" sheet="s"/>`)
 }
 
 func TestSheetWithoutSectionsKeepsItsParts(t *testing.T) {
@@ -356,7 +356,21 @@ func jsonNum(s string) any { return json.Number(s) }
 
 func TestReferencesReachTheLastRow(t *testing.T) {
 	sheet := ws(`<sheetData>` + rowOf("1", istr("A1", "{{#a}}{{.}}"), istr("B1", "{{/a}}")) +
-		rowOf("2", `<c r="A2"><f>A1048575+SUM(B1048574:B1048575)</f></c>`) + `</sheetData>`)
+		rowOf("2", `<c r="A2"><f>A1048575+SUM(B1048574:B1048575)</f></c>`) + rowOf("1048575", istr("A1048575", "end")) + `</sheetData>`)
 	got := filled(t, compileXlsx, bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: sheet}}}), map[string]any{"a": []any{"x", "y"}})["/xl/worksheets/sheet1.xml"]
-	contains(t, "sheet", got, `<f>A1048576+SUM(B1048575:B1048576)</f>`)
+	contains(t, "sheet", got, `<f>A1048576+SUM(B1048575:B1048576)</f>`, `<row r="1048576">`)
+}
+
+func TestRangesOfRemovedRowsGo(t *testing.T) {
+	sheet := ws(`<sheetData>` + rowOf("1", istr("A1", "{{#a}}{{.}}"), istr("B1", "{{/a}}")) + rowOf("5", istr("C5", "x")) + `</sheetData>` +
+		`<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>` +
+		`<conditionalFormatting sqref="A1" count="1"><cfRule type="expression"/></conditionalFormatting>` +
+		`<dataValidations count="2"><dataValidation sqref="A1"/><dataValidation sqref="C5"/></dataValidations>`)
+	got := filled(t, compileXlsx, bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: sheet}}}), map[string]any{"a": []any{}})["/xl/worksheets/sheet1.xml"]
+	contains(t, "sheet", got, `<dataValidations count="1"><dataValidation sqref="C4"/></dataValidations>`)
+	for _, gone := range []string{"mergeCell", "conditionalFormatting"} {
+		if strings.Contains(got, gone) {
+			t.Errorf("%s stays: %s", gone, got)
+		}
+	}
 }

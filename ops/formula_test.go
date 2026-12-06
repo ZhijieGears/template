@@ -106,6 +106,11 @@ func TestCellAndAreaReferences(t *testing.T) {
 			t.Errorf("%q is a cell", s)
 		}
 	}
+	for _, s := range []string{"Z1", "z1"} {
+		if c, _, ok := parseCellRef(s); c != 26 || !ok {
+			t.Errorf("%s: column %d", s, c)
+		}
+	}
 	if r, ok := parseArea("A1:C3"); !ok || r.c2 != 3 || r.r2 != 3 {
 		t.Errorf("A1:C3: %+v %v", r, ok)
 	}
