@@ -75,7 +75,7 @@ func (o *output) addImage(source, dir string, data []byte, ext, ct string) (stri
 		}
 	}
 	id := ""
-	for n := len(o.rels[source]) + len(o.newRels[source]) + 1; ; n++ {
+	for n := 1; ; n++ {
 		id = fmt.Sprintf("rId%d", n)
 		taken := func(r Rel) bool { return r.ID == id }
 		if !slices.ContainsFunc(o.rels[source], taken) && !slices.ContainsFunc(o.newRels[source], taken) {

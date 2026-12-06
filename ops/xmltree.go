@@ -130,16 +130,16 @@ func utf8XML(b []byte) []byte {
 		}
 	}
 	s := string(utf16.Decode(u))
-	if strings.HasPrefix(s, "<?xml") {
-		if end := strings.Index(s, "?>"); end > 0 {
-			decl := s[:end]
+	if body, ok := strings.CutPrefix(s, "<?xml"); ok {
+		if decl, rest, ok := strings.Cut(body, "?>"); ok {
 			for _, q := range []string{`"`, `'`} {
-				if i := strings.Index(decl, "encoding="+q); i >= 0 {
-					j := strings.Index(decl[i+10:], q)
-					decl = decl[:i] + "encoding=" + q + "UTF-8" + q + decl[i+10+j+1:]
+				if before, after, ok := strings.Cut(decl, "encoding="+q); ok {
+					if _, tail, ok := strings.Cut(after, q); ok {
+						decl = before + "encoding=" + q + "UTF-8" + q + tail
+					}
 				}
 			}
-			s = decl + s[end:]
+			s = "<?xml" + decl + "?>" + rest
 		}
 	}
 	return []byte(s)

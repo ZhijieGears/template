@@ -28,16 +28,30 @@ type fpiece struct {
 }
 
 // parseFormula splits a formula (ISO/IEC 29500-1 18.17 Formulas) into literal text and the references whose rows
-// can move. String literals, structured references, external workbook references ([1]Sheet!A1) and references
-// over several sheets (Sheet1:Sheet3!A1) stay literal.
+// can move. String literals, structured references, references into another workbook ([1]Sheet!A1,
+// '[1]Sheet'!A1) and references over several sheets (Sheet1:Sheet3!A1, 'Sheet 1:Sheet 3'!A1) stay literal.
 func parseFormula(f string) []fpiece {
 	var out []fpiece
 	var lit strings.Builder
-	flush := func() {
+	// sheetRef handles the reference after a sheet prefix f[i:j] that ends in "!": it moves only when the prefix
+	// names one sheet of this workbook.
+	sheetRef := func(i, j int, name string, movable bool) int {
+		r, end := parseRef(f, j)
+		if r == nil {
+			lit.WriteString(f[i:j])
+			return j
+		}
+		if !movable {
+			lit.WriteString(f[i:end])
+			return end
+		}
 		if lit.Len() > 0 {
 			out = append(out, fpiece{lit: lit.String()})
 			lit.Reset()
 		}
+		r.sheet, r.name = f[i:j], name
+		out = append(out, fpiece{ref: r})
+		return end
 	}
 	external := false
 	for i := 0; i < len(f); {
@@ -47,18 +61,17 @@ func parseFormula(f string) []fpiece {
 			j := quoted(f, i, '"')
 			lit.WriteString(f[i:j])
 			i = j
-			continue
 		case c == '[':
-			depth, j := 0, i
-			for ; j < len(f); j++ {
+			j := i
+			for depth := 0; j < len(f); {
 				if f[j] == '[' {
 					depth++
 				} else if f[j] == ']' {
 					depth--
-					if depth == 0 {
-						j++
-						break
-					}
+				}
+				j++
+				if depth == 0 {
+					break
 				}
 			}
 			lit.WriteString(f[i:j])
@@ -67,57 +80,51 @@ func parseFormula(f string) []fpiece {
 			continue
 		case c == '\'':
 			j := quoted(f, i, '\'')
-			if j < len(f) && f[j] == '!' && !external && !strings.Contains(f[i+1:j-1], ":") {
-				if r, end := parseRef(f, j+1); r != nil {
-					r.sheet = f[i : j+1]
-					r.name = strings.ReplaceAll(f[i+1:j-1], "''", "'")
-					flush()
-					out = append(out, fpiece{ref: r})
-					i = end
-					external = false
-					continue
-				}
+			if j < len(f) && f[j] == '!' {
+				name := f[i+1 : j-1]
+				i = sheetRef(i, j+1, strings.ReplaceAll(name, "''", "'"), !external && !strings.ContainsAny(name, ":[]"))
+			} else {
+				lit.WriteString(f[i:j])
+				i = j
 			}
-			lit.WriteString(f[i:j])
-			i = j
-			external = false
-			continue
 		case word(c):
-			j := i
-			for j < len(f) && (word(f[j]) || f[j] == '.') {
-				j++
+			j := wordRun(f, i)
+			several := false
+			if j < len(f) && f[j] == ':' {
+				if k := wordRun(f, j+1); k > j+1 && k < len(f) && f[k] == '!' {
+					j, several = k, true
+				}
 			}
 			if j < len(f) && f[j] == '!' {
-				if r, end := parseRef(f, j+1); r != nil && !external {
-					r.sheet = f[i : j+1]
-					r.name = f[i:j]
-					flush()
-					out = append(out, fpiece{ref: r})
-					i = end
-					continue
+				i = sheetRef(i, j+1, f[i:j], !external && !several)
+			} else if r, end := parseRef(f, i); r != nil && !external {
+				if lit.Len() > 0 {
+					out = append(out, fpiece{lit: lit.String()})
+					lit.Reset()
 				}
-				lit.WriteString(f[i : j+1])
-				i = j + 1
-				external = false
-				continue
-			}
-			if r, end := parseRef(f, i); r != nil && !external {
-				flush()
 				out = append(out, fpiece{ref: r})
 				i = end
-				continue
+			} else {
+				lit.WriteString(f[i:j])
+				i = j
 			}
-			lit.WriteString(f[i:j])
-			i = j
-			external = false
-			continue
+		default:
+			lit.WriteByte(c)
+			i++
 		}
-		lit.WriteByte(c)
 		external = false
+	}
+	if lit.Len() > 0 {
+		out = append(out, fpiece{lit: lit.String()})
+	}
+	return out
+}
+
+func wordRun(f string, i int) int {
+	for i < len(f) && (word(f[i]) || f[i] == '.') {
 		i++
 	}
-	flush()
-	return out
+	return i
 }
 
 func word(c byte) bool {

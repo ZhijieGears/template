@@ -75,10 +75,11 @@ func nextTag(s string, from int, open, shut string) (tag, bool, error) {
 		case '%':
 			t.Kind, inner = tagImage, inner[1:]
 		case '=':
-			if len(inner) < 2 || inner[len(inner)-1] != '=' {
+			delims, ok := strings.CutSuffix(inner[1:], "=")
+			if !ok {
 				return tag{}, false, &RenderError{Code: ProblemTag, Tag: t.Text}
 			}
-			f := strings.Fields(inner[1 : len(inner)-1])
+			f := strings.Fields(delims)
 			if len(f) != 2 || strings.Contains(f[0], "=") || strings.Contains(f[1], "=") {
 				return tag{}, false, &RenderError{Code: ProblemTag, Tag: t.Text}
 			}
@@ -265,6 +266,8 @@ func (b *Budget) Iterate(t string) error {
 	return b.Tick()
 }
 
+// Tick reads the clock and the context once every 256 steps. Counting the steps down instead of up would give the
+// same checks: -256&255 is 0 as 256&255 is.
 func (b *Budget) Tick() error {
 	b.steps++
 	if b.steps&255 != 0 {

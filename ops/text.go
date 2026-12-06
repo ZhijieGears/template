@@ -65,8 +65,8 @@ func parseText(src string) ([]tnode, error) {
 				textEnd, next, indent = lineStart, lineEnd, before
 			}
 		}
-		if textEnd > pos {
-			nodes = append(nodes, tnode{kind: tText, text: src[pos:textEnd]})
+		if text := src[pos:textEnd]; text != "" {
+			nodes = append(nodes, tnode{kind: tText, text: text})
 		}
 		pos, lastTagEnd = next, t.End
 		switch t.Kind {
@@ -93,8 +93,8 @@ func parseText(src string) ([]tnode, error) {
 	if len(stack) > 0 {
 		return nil, &RenderError{Code: ProblemSection, Tag: stack[len(stack)-1].node.tag.Text}
 	}
-	if pos < len(src) {
-		nodes = append(nodes, tnode{kind: tText, text: src[pos:]})
+	if text := src[pos:]; text != "" {
+		nodes = append(nodes, tnode{kind: tText, text: text})
 	}
 	return nodes, nil
 }

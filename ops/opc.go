@@ -129,7 +129,7 @@ func OpenPackage(data []byte, l Limits) (*Package, error) {
 }
 
 func utf16le(s string) []byte {
-	out := make([]byte, 0, 2*len(s))
+	var out []byte
 	for _, c := range []byte(s) {
 		out = append(out, c, 0)
 	}
@@ -189,24 +189,20 @@ func (p *Package) open(f *zip.File) (io.ReadCloser, error) {
 	return &limitedPart{rc: rc, p: p, f: f}, nil
 }
 
+// limitedPart counts what every read of the package inflates. A part never inflates past its declared size, which
+// OpenPackage held to the ratio limit: archive/zip (Go 1.27.4, reader.go checksumReader.Read) fails a read that
+// passes UncompressedSize64 with zip.ErrFormat.
 type limitedPart struct {
-	rc   io.ReadCloser
-	p    *Package
-	f    *zip.File
-	read uint64
+	rc io.ReadCloser
+	p  *Package
+	f  *zip.File
 }
 
 func (l *limitedPart) Read(b []byte) (int, error) {
 	n, err := l.rc.Read(b)
-	if n > 0 {
-		l.read += uint64(n)
-		l.p.inflated += uint64(n)
-	}
+	l.p.inflated += uint64(n)
 	if l.p.inflated > l.p.limits.UnpackedBytes {
 		return n, fileErr(ProblemTooLarge, "parts inflate past %d bytes", l.p.limits.UnpackedBytes)
-	}
-	if l.read > ratioGrace && l.read > l.p.limits.Ratio*l.f.CompressedSize64 {
-		return n, fileErr(ProblemRatio, "%s inflates past %d times", l.f.Name, l.p.limits.Ratio)
 	}
 	if err != nil && err != io.EOF {
 		return n, fileErr(ProblemMalformed, "%s: %v", l.f.Name, err)
