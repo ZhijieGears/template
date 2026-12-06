@@ -103,3 +103,9 @@ func TestTemplateBytesAllowTheirLimit(t *testing.T) {
 		t.Error("11 bytes accepted")
 	}
 }
+
+func TestClipWithoutARuneStart(t *testing.T) {
+	if got := clip(strings.Repeat("\x80", 41)); got != "" {
+		t.Errorf("got %q", got)
+	}
+}
