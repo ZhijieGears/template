@@ -1,0 +1,29 @@
+# power profile: performance (was performance)
+# go version go1.27.4 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 0a1b95f; 2026-12-06T08:39:01Z
+# parts: xlsx 大数据流式写; load: true; round 1 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/template/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      14	  52463175 B/value	    780357 allocs/value	 108957214 cpu-ns/value	  81691321 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      13	  52463686 B/value	    780357 allocs/value	 108844308 cpu-ns/value	  82318308 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      14	  52463533 B/value	    780357 allocs/value	 108834500 cpu-ns/value	  81977735 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      14	  52463535 B/value	    780357 allocs/value	 110484786 cpu-ns/value	  82956287 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      14	  52462922 B/value	    780356 allocs/value	 108441714 cpu-ns/value	  81774664 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62823342 B/value	   1481921 allocs/value	 140661333 cpu-ns/value	 115926130 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62797908 B/value	   1481917 allocs/value	 139554111 cpu-ns/value	 115179627 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62793698 B/value	   1481915 allocs/value	 141081667 cpu-ns/value	 116209231 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62834327 B/value	   1481922 allocs/value	 143876111 cpu-ns/value	 118796782 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62835333 B/value	   1481924 allocs/value	 140553667 cpu-ns/value	 116767639 ns/value
+PASS
+ok  	github.com/ZhijieGears/template/bench/compare	12.906s
+footprint baseline heap_bytes 483888
+footprint own-stream heap_bytes 589456
+footprint excelize heap_bytes 1342784
+load-all ns 135305 cpu 152000 heap_bytes 5720
+load-all ns 195003 cpu 216000 heap_bytes 11296
+load-all ns 187293 cpu 233000 heap_bytes 11312
+load-all ns 148860 cpu 190000 heap_bytes 11312
+load-all ns 177922 cpu 195000 heap_bytes 5720
+# other programs used 0.06 cores during the round

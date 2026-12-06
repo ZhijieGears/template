@@ -1,0 +1,21 @@
+# power profile: performance (was performance)
+# go version go1.27.4 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 0a1b95f; 2026-12-06T08:39:16Z
+# parts: xlsx 大数据流式写; load: true; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/template/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      14	  52463545 B/value	    780357 allocs/value	 108613929 cpu-ns/value	  81405844 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      13	  52462729 B/value	    780356 allocs/value	 109952077 cpu-ns/value	  82432919 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      13	  52462737 B/value	    780356 allocs/value	 108919923 cpu-ns/value	  82046371 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      14	  52463414 B/value	    780357 allocs/value	 109350571 cpu-ns/value	  82401062 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                  	      14	  52463064 B/value	    780356 allocs/value	 109832571 cpu-ns/value	  82340261 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62798005 B/value	   1481916 allocs/value	 141481778 cpu-ns/value	 116919047 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62847308 B/value	   1481924 allocs/value	 140599556 cpu-ns/value	 116586172 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62831210 B/value	   1481922 allocs/value	 140324556 cpu-ns/value	 115637140 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62806448 B/value	   1481918 allocs/value	 140755667 cpu-ns/value	 116260757 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                  	       9	  62818801 B/value	   1481919 allocs/value	 142639111 cpu-ns/value	 117563486 ns/value
+PASS
+ok  	github.com/ZhijieGears/template/bench/compare	12.839s
+# other programs used 0.07 cores during the round
