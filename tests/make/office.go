@@ -16,8 +16,6 @@ func sorted(lists ...[]string) []string {
 	return slices.Sorted(slices.Values(slices.Concat(lists...)))
 }
 
-// dfile describes a filled Word document as internal/describe does: the body's paragraphs and tables, the other
-// stories, the drawing IDs, the fields and the part names.
 func dfile(body []any, stories m, ids []string, parts []string) m {
 	if stories == nil {
 		stories = m{}
@@ -145,7 +143,6 @@ const sheet1 = "/xl/worksheets/sheet1.xml"
 
 var xlsxParts = []string{"/[Content_Types].xml", "/_rels/.rels", "/xl/workbook.xml", "/xl/_rels/workbook.xml.rels"}
 
-// xfile describes a filled workbook as internal/describe does.
 func xfile(sheets []m, parts []string, names, tables m) m {
 	if names == nil {
 		names = m{}
@@ -202,8 +199,10 @@ func fillXlsx() m {
 			parts: []extraPart{{"xl/tables/table1.xml", ox + "spreadsheetml.table+xml", tbl}},
 		}},
 	})
-	parts := sorted(xlsxParts, []string{"/xl/worksheets/sheet1.xml", "/xl/worksheets/sheet2.xml", "/xl/sharedStrings.xml",
-		"/xl/worksheets/_rels/sheet1.xml.rels", "/xl/tables/table1.xml"})
+	parts := sorted(xlsxParts, []string{
+		"/xl/worksheets/sheet1.xml", "/xl/worksheets/sheet2.xml", "/xl/sharedStrings.xml",
+		"/xl/worksheets/_rels/sheet1.xml.rels", "/xl/tables/table1.xml",
+	})
 	type it struct {
 		name, qty, price string
 		priceValue       any
@@ -262,7 +261,9 @@ func fillXlsx() m {
 			"A1": "s:Group G1", "A2": "s:a", "A3": "s:b", "A4": "s:Subtotal", "B4": "f:COUNTA(A2:A3)", "A5": "s:Group G2",
 			"A6": "s:c", "A7": "s:Subtotal", "B7": "f:COUNTA(A6:A6)", "A8": "s:Groups: 2 (flagged)", "B8": "f:COUNTA(A1:A7)",
 		}, xs{})}, sorted(xlsxParts, []string{sheet1}), nil, nil)))
-	one := func(rows map[int][]cellSpec) []byte { return xlsx([]namedSheet{{"S", sheet(rows, "", "")}}, bookOpts{}) }
+	one := func(rows map[int][]cellSpec) []byte {
+		return xlsx([]namedSheet{{"S", sheet(rows, "", "")}}, bookOpts{})
+	}
 	add(fillCase("an image tag is not allowed in xlsx", one(map[int][]cellSpec{1: {c("A1", "{{%logo}}")}}), m{}, nil,
 		prob("tag", sheet1, "{{%logo}}")))
 	add(fillCase("row sections must nest", one(map[int][]cellSpec{1: {c("A1", "{{#a}}")}, 2: {c("A2", "{{#b}}")}, 3: {c("A3", "{{/a}}")}, 4: {c("A4", "{{/b}}")}}),
@@ -279,7 +280,6 @@ const slide1 = "/ppt/slides/slide1.xml"
 
 var pptxParts = []string{"/[Content_Types].xml", "/_rels/.rels", "/ppt/presentation.xml", "/ppt/_rels/presentation.xml.rels", "/ppt/slides/slide1.xml"}
 
-// pfile describes a filled presentation as internal/describe does.
 func pfile(slides []m, parts []string) m {
 	if parts == nil {
 		parts = pptxParts

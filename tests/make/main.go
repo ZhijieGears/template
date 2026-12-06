@@ -15,13 +15,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
+	"path"
 )
 
-// m is a JSON object.
 type m = map[string]any
 
-// num is a JSON number written exactly as given (1.10 stays 1.10).
 func num(text string) json.Number { return json.Number(text) }
 
 func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }
@@ -36,8 +34,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	dir := filepath.Join(os.Args[1], "cases")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	root, err := os.OpenRoot(os.Args[1])
+	if err == nil {
+		err = root.MkdirAll("cases", 0o750)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -55,7 +56,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		if err := os.WriteFile(filepath.Join(dir, name), b.Bytes(), 0o644); err != nil {
+		if err := root.WriteFile(path.Join("cases", name), b.Bytes(), 0o600); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -76,7 +77,6 @@ func range0(n int) []int {
 	return out
 }
 
-// fillCase is an Office case: the template in params, one data set, the problems and the filled file, if any.
 func fillCase(note string, template []byte, data m, f m, problems ...m) m {
 	c := m{"note": note, "params": m{"template": b64(template)}, "data": data, "problems": append([]m{}, problems...), "source": "reference"}
 	if f != nil {

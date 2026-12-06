@@ -3,10 +3,11 @@ package main
 import (
 	"archive/zip"
 	"bytes"
-	"compress/zlib"
-	"encoding/binary"
 	"fmt"
-	"hash/crc32"
+	"image"
+	"image/color"
+	"image/draw"
+	imagepng "image/png"
 	"maps"
 	"slices"
 	"strconv"
@@ -33,28 +34,14 @@ var escaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
 func esc(s string) string { return escaper.Replace(s) }
 
-// png is a grey RGB PNG of the given size (the chunk layout of the PNG specification, W3C 2003, section 5).
 func png(width, height int) []byte {
-	chunk := func(typ string, data []byte) []byte {
-		c := append([]byte(typ), data...)
-		out := binary.BigEndian.AppendUint32(nil, uint32(len(data)))
-		out = append(out, c...)
-		return binary.BigEndian.AppendUint32(out, crc32.ChecksumIEEE(c))
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.Gray{Y: 0x80}), image.Point{}, draw.Src)
+	var b bytes.Buffer
+	if err := imagepng.Encode(&b, img); err != nil {
+		panic(err)
 	}
-	var raw bytes.Buffer
-	z, _ := zlib.NewWriterLevel(&raw, zlib.BestCompression)
-	row := append([]byte{0}, bytes.Repeat([]byte{0x80, 0x80, 0x80}, width)...)
-	for range height {
-		_, _ = z.Write(row)
-	}
-	_ = z.Close()
-	ihdr := binary.BigEndian.AppendUint32(nil, uint32(width))
-	ihdr = binary.BigEndian.AppendUint32(ihdr, uint32(height))
-	ihdr = append(ihdr, 8, 2, 0, 0, 0)
-	out := []byte("\x89PNG\r\n\x1a\n")
-	out = append(out, chunk("IHDR", ihdr)...)
-	out = append(out, chunk("IDAT", raw.Bytes())...)
-	return append(out, chunk("IEND", nil)...)
+	return b.Bytes()
 }
 
 type part struct {
@@ -64,8 +51,6 @@ type part struct {
 
 func textPart(name, data string) part { return part{name, []byte(data)} }
 
-// pack is a ZIP of the parts in the order given, deflated, with a fixed date so the same generator gives the same
-// bytes.
 func pack(parts []part) []byte {
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)
@@ -112,7 +97,6 @@ func types(overrides []override) string {
 
 var wordNS = fmt.Sprintf(`xmlns:w="%s" xmlns:r="%s" xmlns:wp="%s" xmlns:a="%s" xmlns:mc="%s" xmlns:wps="%s"`, nsW, nsR, nsWP, nsA, nsMC, nsWPS)
 
-// bold is the text of a bold run.
 type bold string
 
 func run(text string, b bool) string {
@@ -123,8 +107,6 @@ func run(text string, b bool) string {
 	return fmt.Sprintf(`<w:r>%s<w:t xml:space="preserve">%s</w:t></w:r>`, rpr, esc(text))
 }
 
-// para is a paragraph of runs: a string is one plain run, unless it starts with "<" and is markup put in as it is;
-// a bold is a bold run.
 func para(runs ...any) string {
 	var b strings.Builder
 	b.WriteString("<w:p>")
@@ -144,7 +126,6 @@ func para(runs ...any) string {
 	return b.String()
 }
 
-// table is a table whose cells hold one paragraph of text each.
 func table(rows [][]string) string {
 	cols := 0
 	for _, r := range rows {
@@ -163,7 +144,6 @@ func table(rows [][]string) string {
 	return b.String()
 }
 
-// story is a header or footer of a Word document: kind is header or footer, inner the markup inside its root.
 type story struct{ kind, name, inner string }
 
 type docOpts struct {
@@ -172,7 +152,6 @@ type docOpts struct {
 	declaration string
 }
 
-// docx is a Word document whose w:body holds body.
 func docx(body string, o docOpts) []byte {
 	overrides := []override{{"/word/document.xml", ox + "wordprocessingml.document.main+xml"}}
 	var docRels []rel
@@ -194,11 +173,9 @@ func docx(body string, o docOpts) []byte {
 	return pack(slices.Concat(out, parts, o.extra))
 }
 
-// Cell values: a string is an inline string, an int a number.
 type (
-	formula string
-	shared  int
-	// sharedFormula is a shared formula: the master cell has the text and the range, the others neither.
+	formula       string
+	shared        int
 	sharedFormula struct {
 		si        int
 		text, ref string
@@ -237,8 +214,6 @@ func cell(x cellSpec) string {
 	panic(fmt.Sprintf("cell value %#v", x.value))
 }
 
-// sheet is a worksheet: rows maps a row number to its cells; after is the markup that follows sheetData
-// (mergeCells, conditionalFormatting, dataValidations, tableParts...).
 func sheet(rows map[int][]cellSpec, after, dimension string) string {
 	dim := ""
 	if dimension != "" {
@@ -259,7 +234,6 @@ type namedSheet struct{ name, xml string }
 
 type extraPart struct{ name, contentType, data string }
 
-// sheetRels are a sheet's relationships and the parts they lead to.
 type sheetRels struct {
 	rels  []rel
 	parts []extraPart
@@ -272,8 +246,6 @@ type bookOpts struct {
 	sheetRels map[int]sheetRels
 }
 
-// xlsx is a workbook of the sheets in order; sst holds the shared strings as rich-string markup inside si, names
-// the definedNames markup.
 func xlsx(sheets []namedSheet, o bookOpts) []byte {
 	overrides := []override{{"/xl/workbook.xml", ox + "spreadsheetml.sheet.main+xml"}}
 	var wbRels []rel
@@ -319,7 +291,6 @@ func xlsx(sheets []namedSheet, o bookOpts) []byte {
 
 var pptNS = fmt.Sprintf(`xmlns:a="%s" xmlns:r="%s" xmlns:p="%s"`, nsA, nsR, nsP)
 
-// dpara is a DrawingML paragraph of runs: a string is a plain run, a bold a bold run.
 func dpara(runs ...any) string {
 	var b strings.Builder
 	b.WriteString("<a:p>")
@@ -341,8 +312,6 @@ type xfrm struct{ x, y, cx, cy int }
 
 var square = &xfrm{0, 0, 100, 100}
 
-// shape is a text shape of paragraphs, each the runs of a dpara; a nil position leaves it to the layout, as a
-// placeholder (ph, the attributes of p:ph in order) does.
 func shape(id int, paras [][]any, pos *xfrm, ph ...[2]string) string {
 	var body strings.Builder
 	for _, p := range paras {
@@ -390,7 +359,6 @@ func slideXML(root string, shapes []string) string {
 		`</p:nvGrpSpPr><p:grpSpPr/>%s</p:spTree></p:cSld></p:%s>`, decl, root, pptNS, strings.Join(shapes, ""), root)
 }
 
-// slide is a slide's shapes and its notes page's shapes, nil for no notes page.
 type slide struct{ shapes, notes []string }
 
 func pptx(slides []slide) []byte {

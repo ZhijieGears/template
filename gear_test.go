@@ -79,8 +79,6 @@ var batch = map[string]struct {
 	"renderText": {"", nil},
 }
 
-// described replaces a filled file in a result by its description (internal/describe): cases compare files on
-// their content, not on their bytes.
 func described(r map[string]any) error {
 	f, ok := r["file"].(string)
 	if !ok {

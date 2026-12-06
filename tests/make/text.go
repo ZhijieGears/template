@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"os"
-	"path/filepath"
 )
 
 const specDir = "tests/sources/mustache-spec"
@@ -16,7 +16,7 @@ var specFiles = []string{"interpolation", "sections", "inverted", "comments", "p
 func renderText() (m, error) {
 	var cases []m
 	for _, name := range specFiles {
-		b, err := os.ReadFile(filepath.Join(specDir, name+".json"))
+		b, err := fs.ReadFile(os.DirFS(specDir), name+".json")
 		if err != nil {
 			return nil, err
 		}

@@ -3,4 +3,3 @@
 - {part: pptx 模板填充, candidate: docxtemplater, dir: native, run: [node, --expose-gc, docxtemplater.mjs, pptx 模板填充, fill]}
 - {part: 批量生成, candidate: docxtemplater, dir: native, run: [node, --expose-gc, docxtemplater.mjs, 批量生成, batch]}
 - {part: xlsx 模板填充, candidate: xlsx-template, dir: native, run: [node, --expose-gc, xlsx_template.mjs, xlsx 模板填充, fill]}
-- {part: xlsx 大数据流式写, candidate: xlsx-template, dir: native, run: [node, --expose-gc, xlsx_template.mjs, xlsx 大数据流式写, stream]}
