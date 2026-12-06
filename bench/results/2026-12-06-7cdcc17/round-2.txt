@@ -1,0 +1,97 @@
+# power profile: performance (was performance)
+# go version go1.27.4 linux/amd64; 12th Gen Intel(R) Core(TM) i5-12450H; 7.0.0-42-generic
+# commit 7cdcc17; 2026-12-06T00:25:28Z
+# parts: docx 模板填充, xlsx 模板填充, xlsx 大数据流式写, pptx 模板填充, 批量生成, 文本模板沙箱渲染; load: false; round 2 of 2
+goos: linux
+goarch: amd64
+pkg: github.com/ZhijieGears/template/bench/compare
+cpu: 12th Gen Intel(R) Core(TM) i5-12450H
+BenchmarkParts/docx_模板填充/c0-12              	       3	   8033256 B/value	     84824 allocs/value	  11394467 cpu-ns/value	   9643130 ns/value
+BenchmarkParts/docx_模板填充/c0-12              	       4	   8029966 B/value	     84824 allocs/value	  11091029 cpu-ns/value	   9415603 ns/value
+BenchmarkParts/docx_模板填充/c0-12              	       4	   8029608 B/value	     84824 allocs/value	  11134664 cpu-ns/value	   9392936 ns/value
+BenchmarkParts/docx_模板填充/c0-12              	       3	   8022107 B/value	     84824 allocs/value	  11334381 cpu-ns/value	   9674120 ns/value
+BenchmarkParts/docx_模板填充/c0-12              	       3	   8032782 B/value	     84824 allocs/value	  11449752 cpu-ns/value	   9601669 ns/value
+BenchmarkParts/xlsx_模板填充/c0-12              	     322	    275155 B/value	      2200 allocs/value	    682382 cpu-ns/value	    531917 ns/value
+BenchmarkParts/xlsx_模板填充/c0-12              	     322	    278873 B/value	      2200 allocs/value	    711717 cpu-ns/value	    554582 ns/value
+BenchmarkParts/xlsx_模板填充/c0-12              	     328	    264979 B/value	      2199 allocs/value	    661929 cpu-ns/value	    523737 ns/value
+BenchmarkParts/xlsx_模板填充/c0-12              	     313	    275824 B/value	      2200 allocs/value	    669988 cpu-ns/value	    527592 ns/value
+BenchmarkParts/xlsx_模板填充/c0-12              	     339	    269699 B/value	      2200 allocs/value	    651925 cpu-ns/value	    510463 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                     	      12	  52274669 B/value	    780350 allocs/value	 129998000 cpu-ns/value	  95905233 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                     	      13	  52463190 B/value	    780356 allocs/value	 129708846 cpu-ns/value	  93561244 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                     	      12	  52463325 B/value	    780357 allocs/value	 131003583 cpu-ns/value	  95369697 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                     	      12	  52462719 B/value	    780356 allocs/value	 136099333 cpu-ns/value	  98285769 ns/value
+BenchmarkParts/xlsx_大数据流式写/c0-12                     	      12	  52462589 B/value	    780356 allocs/value	 126884083 cpu-ns/value	  93318062 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                     	       8	  62773386 B/value	   1481908 allocs/value	 171369500 cpu-ns/value	 131442302 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                     	       8	  62792519 B/value	   1481913 allocs/value	 170160250 cpu-ns/value	 133037073 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                     	       9	  62763200 B/value	   1481906 allocs/value	 172069111 cpu-ns/value	 132242447 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                     	       8	  62774362 B/value	   1481909 allocs/value	 169811000 cpu-ns/value	 130766182 ns/value
+BenchmarkParts/xlsx_大数据流式写/c1-12                     	       8	  62787301 B/value	   1481909 allocs/value	 171126750 cpu-ns/value	 132823339 ns/value
+BenchmarkParts/pptx_模板填充/c0-12                       	     742	    190109 B/value	       935.7 allocs/value	    313326 cpu-ns/value	    181304 ns/value
+BenchmarkParts/pptx_模板填充/c0-12                       	     693	    189503 B/value	       935.7 allocs/value	    316653 cpu-ns/value	    183406 ns/value
+BenchmarkParts/pptx_模板填充/c0-12                       	     638	    191845 B/value	       935.7 allocs/value	    320340 cpu-ns/value	    185423 ns/value
+BenchmarkParts/pptx_模板填充/c0-12                       	     740	    190900 B/value	       935.7 allocs/value	    314446 cpu-ns/value	    183628 ns/value
+BenchmarkParts/pptx_模板填充/c0-12                       	     693	    189493 B/value	       935.7 allocs/value	    318451 cpu-ns/value	    185732 ns/value
+BenchmarkParts/批量生成/c0-12                            	       7	   9004357 B/value	     19868 allocs/value	  11692077 cpu-ns/value	   5761895 ns/value
+BenchmarkParts/批量生成/c0-12                            	       7	   9048708 B/value	     19868 allocs/value	  11315459 cpu-ns/value	   5515635 ns/value
+BenchmarkParts/批量生成/c0-12                            	       7	   9101116 B/value	     19870 allocs/value	  11394204 cpu-ns/value	   5480529 ns/value
+BenchmarkParts/批量生成/c0-12                            	       7	   9071379 B/value	     19869 allocs/value	  11390347 cpu-ns/value	   5533481 ns/value
+BenchmarkParts/批量生成/c0-12                            	       7	   9120643 B/value	     19870 allocs/value	  11611306 cpu-ns/value	   5636480 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0-12                        	      10	   1569842 B/value	     13450 allocs/value	   1879650 cpu-ns/value	    755307 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0-12                        	       9	   1569846 B/value	     13450 allocs/value	   1872174 cpu-ns/value	    763819 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0-12                        	       9	   1569842 B/value	     13450 allocs/value	   1856499 cpu-ns/value	    752075 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0-12                        	      10	   1569842 B/value	     13450 allocs/value	   1856499 cpu-ns/value	    740606 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0-12                        	       9	   1569842 B/value	     13450 allocs/value	   1881009 cpu-ns/value	    767954 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1-12                        	       3	   3114053 B/value	     50872 allocs/value	   4807479 cpu-ns/value	   2678688 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1-12                        	       2	   3114751 B/value	     50872 allocs/value	   5530752 cpu-ns/value	   3383406 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1-12                        	       3	   3114061 B/value	     50872 allocs/value	   4760978 cpu-ns/value	   2621454 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1-12                        	       3	   3113969 B/value	     50872 allocs/value	   4875937 cpu-ns/value	   2702756 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1-12                        	       3	   3114306 B/value	     50872 allocs/value	   4848416 cpu-ns/value	   2698064 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0on1-12                     	    3746	      3503 B/value	        24.89 allocs/value	      5045 cpu-ns/value	      2476 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0on1-12                     	    3657	      3503 B/value	        24.89 allocs/value	      5138 cpu-ns/value	      2495 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0on1-12                     	    3417	      3503 B/value	        24.89 allocs/value	      5307 cpu-ns/value	      2644 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0on1-12                     	    3553	      3503 B/value	        24.89 allocs/value	      5235 cpu-ns/value	      2600 ns/value
+BenchmarkParts/文本模板沙箱渲染/c0on1-12                     	    2932	      3503 B/value	        24.89 allocs/value	      5350 cpu-ns/value	      2657 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1on1-12                     	    4179	      1983 B/value	        45.94 allocs/value	      3421 cpu-ns/value	      1984 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1on1-12                     	    4345	      1983 B/value	        45.94 allocs/value	      3464 cpu-ns/value	      2000 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1on1-12                     	    4436	      1983 B/value	        45.94 allocs/value	      3456 cpu-ns/value	      2004 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1on1-12                     	    4149	      1983 B/value	        45.94 allocs/value	      3460 cpu-ns/value	      2022 ns/value
+BenchmarkParts/文本模板沙箱渲染/c1on1-12                     	    4065	      1984 B/value	        45.94 allocs/value	      3470 cpu-ns/value	      2016 ns/value
+PASS
+ok  	github.com/ZhijieGears/template/bench/compare	65.978s
+native	docx 模板填充	docxtemplater	cases 12/35
+native	docx 模板填充	docxtemplater	value 1000512 1562659 603842
+native	docx 模板填充	docxtemplater	value 870564 1201015 603842
+native	docx 模板填充	docxtemplater	value 911639 1214945 603842
+native	docx 模板填充	docxtemplater	value 787265 1077744 603842
+native	docx 模板填充	docxtemplater	value 825685 1099234 603842
+native	docx 模板填充	easy-template-x	cases 1/35
+native	docx 模板填充	easy-template-x	value 1143352 2275637 0
+native	docx 模板填充	easy-template-x	value 950404 1682858 0
+native	docx 模板填充	easy-template-x	value 776718 1232291 0
+native	docx 模板填充	easy-template-x	value 703015 1013956 0
+native	docx 模板填充	easy-template-x	value 715329 1055602 0
+native	pptx 模板填充	docxtemplater	cases 2/9
+native	pptx 模板填充	docxtemplater	value 1327616 2438192 333488
+native	pptx 模板填充	docxtemplater	value 1118399 1653805 333488
+native	pptx 模板填充	docxtemplater	value 1127905 1579502 333488
+native	pptx 模板填充	docxtemplater	value 1068564 1561716 333488
+native	pptx 模板填充	docxtemplater	value 1053640 1473212 333488
+native	批量生成	docxtemplater	cases 14/28
+native	批量生成	docxtemplater	value 95920891 139337143 13672502
+native	批量生成	docxtemplater	value 92303073 133440143 13672502
+native	批量生成	docxtemplater	value 90657442 127286571 13672502
+native	批量生成	docxtemplater	value 91369642 131191500 13672502
+native	批量生成	docxtemplater	value 80241728 117376214 13672502
+native	xlsx 模板填充	xlsx-template	cases 0/7
+native	xlsx 模板填充	xlsx-template	value 995319 1608776 656409
+native	xlsx 模板填充	xlsx-template	value 882061 1294773 656409
+native	xlsx 模板填充	xlsx-template	value 838285 1076867 656409
+native	xlsx 模板填充	xlsx-template	value 810121 1088625 656409
+native	xlsx 模板填充	xlsx-template	value 799580 1035722 656409
+native	xlsx 大数据流式写	xlsx-template	cases 1/1
+native	xlsx 大数据流式写	xlsx-template	value 556980818 769064000 165780820
+native	xlsx 大数据流式写	xlsx-template	value 571642498 799767500 165780820
+native	xlsx 大数据流式写	xlsx-template	value 577843748 800954500 165780820
+native	xlsx 大数据流式写	xlsx-template	value 545617707 731343500 165780820
+native	xlsx 大数据流式写	xlsx-template	value 553626042 811457500 165780820
+# other programs used 2.04 cores during the round
