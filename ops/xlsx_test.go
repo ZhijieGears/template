@@ -185,9 +185,11 @@ func TestCalculationChainGoes(t *testing.T) {
 func TestRowsAndCellsWithoutReferences(t *testing.T) {
 	sheet := ws(`<sheetData><row><c t="inlineStr"><is><t>a</t></is></c><c><v>1</v></c></row><row x14ac:dy="1" xmlns:x14ac="urn:x"><c t="s"/></row>` +
 		`<row r="4">` + istr("B4", "{{#a}}{{.}}") + istr("C4", "{{/a}}") + `</row><row><c t="s"><v>0</v></c></row></sheetData>`)
-	file := bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: sheet}},
+	file := bookFile(t, bookSpec{
+		sheets: []xsheetSpec{{name: "S", xml: sheet}},
 		wbRels: []string{`<Relationship Id="s" Type="` + transitional + `sharedStrings" Target="sst.xml"/>`},
-		parts:  []zpart{{name: "xl/sst.xml", data: []byte(`<sst ` + sNS + `><si><t>last</t></si></sst>`)}}})
+		parts:  []zpart{{name: "xl/sst.xml", data: []byte(`<sst ` + sNS + `><si><t>last</t></si></sst>`)}},
+	})
 	got := filled(t, compileXlsx, file, map[string]any{"a": []any{"x", "y"}})["/xl/worksheets/sheet1.xml"]
 	contains(t, "sheet", got, `<row r="1"><c r="A1" t="inlineStr"><is><t>a</t></is></c><c r="B1"><v>1</v></c></row>`,
 		`<row x14ac:dy="1" xmlns:x14ac="urn:x" r="2"><c r="A2" t="s"/></row>`, `<row r="4"><c r="B4" t="inlineStr"><is><r><t xml:space="preserve">x</t></r></is></c><c r="C4"/></row>`,
@@ -202,17 +204,21 @@ func TestMalformedSheets(t *testing.T) {
 		{"a negative shared string", `<row r="1"><c r="A1" t="s"><v>-1</v></c></row>`},
 		{"a bad cell reference", `<row r="1"><c r="1A"/></row>`},
 	} {
-		file := bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: ws(`<sheetData>` + c.data + `</sheetData>`)}},
+		file := bookFile(t, bookSpec{
+			sheets: []xsheetSpec{{name: "S", xml: ws(`<sheetData>` + c.data + `</sheetData>`)}},
 			wbRels: []string{`<Relationship Id="s" Type="` + transitional + `sharedStrings" Target="sst.xml"/>`},
-			parts:  []zpart{{name: "xl/sst.xml", data: []byte(`<sst ` + sNS + `><si><t>only</t></si></sst>`)}}})
+			parts:  []zpart{{name: "xl/sst.xml", data: []byte(`<sst ` + sNS + `><si><t>only</t></si></sst>`)}},
+		})
 		_, err := compileXlsx(file, DefaultLimits())
 		if problemOf(t, err) != "malformed" {
 			t.Errorf("%s: %v", c.name, err)
 		}
 	}
-	file := bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: ws(`<sheetData/>`)}},
+	file := bookFile(t, bookSpec{
+		sheets: []xsheetSpec{{name: "S", xml: ws(`<sheetData/>`)}},
 		wbRels: []string{`<Relationship Id="p" Type="` + transitional + `pivotCacheDefinition" Target="p.xml"/>`},
-		parts:  []zpart{{name: "xl/p.xml", data: []byte(`<pivotCacheDefinition`)}}})
+		parts:  []zpart{{name: "xl/p.xml", data: []byte(`<pivotCacheDefinition`)}},
+	})
 	if _, err := compileXlsx(file, DefaultLimits()); problemOf(t, err) != "malformed" {
 		t.Errorf("a malformed pivot cache: %v", err)
 	}
