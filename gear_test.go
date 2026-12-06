@@ -93,7 +93,6 @@ func described(t *testing.T, r map[string]any) {
 	r["file"] = decodeJSON(t, j)
 }
 
-// decodeJSON decodes with numbers as their JSON text, as the Gear reads data: 1.10 in a case stays 1.10.
 func decodeJSON(t *testing.T, b []byte) map[string]any {
 	t.Helper()
 	d := json.NewDecoder(bytes.NewReader(b))

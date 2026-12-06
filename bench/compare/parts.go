@@ -2,14 +2,16 @@ package compare
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
+
+	"encoding/base64"
 	"sync"
 
 	"github.com/ZhijieGears/template/bench/excelize"
@@ -43,17 +45,15 @@ var (
 	batches = sync.OnceValue(large.Batches)
 )
 
-func none(map[string]any) bool { return false }
-
 var Parts = []Part{
 	{Name: "docx 模板填充", File: "fill-docx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillDocx}}},
 	{Name: "xlsx 模板填充", File: "fill-xlsx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillXlsx}}},
-	{Name: "xlsx 大数据流式写", File: "fill-xlsx.json", Select: none, Generate: stream, Check: checkStream, Candidates: []Candidate{
+	{Name: "xlsx 大数据流式写", Generate: stream, Check: checkStream, Candidates: []Candidate{
 		{Name: Own, Footprint: "own", Run: own.FillXlsx},
 		{Name: "excelize", Footprint: "excelize", Run: excelize.Fill, Same: true},
 	}},
 	{Name: "pptx 模板填充", File: "fill-pptx.json", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.FillPptx}}},
-	{Name: "批量生成", File: "fill-docx.json", Select: none, Generate: batches, Check: checkBatch, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.Batch}}},
+	{Name: "批量生成", Generate: batches, Check: checkBatch, Candidates: []Candidate{{Name: Own, Footprint: "own", Run: own.Batch}}},
 	{Name: "文本模板沙箱渲染", File: "render-text.json", Check: checkText, Candidates: []Candidate{
 		{Name: Own, Footprint: "own", Run: own.RenderText},
 		{Name: "cbroglie/mustache", Footprint: "mustache", Run: mustache.Render, Same: true},
@@ -80,27 +80,29 @@ func (p Part) OwnIndex() int {
 }
 
 func (p Part) Cases(root string) ([]map[string]any, error) {
-	b, err := os.ReadFile(filepath.Join(root, "tests", "cases", p.File))
-	if err != nil {
-		return nil, err
-	}
-	var f struct {
-		Cases []map[string]any `json:"cases"`
-	}
-	if err := decode(b, &f); err != nil {
-		return nil, fmt.Errorf("%s: %w", p.File, err)
-	}
 	var out []map[string]any
-	for _, c := range f.Cases {
-		if p.Select == nil || p.Select(c) {
-			out = append(out, c)
+	if p.File != "" {
+		b, err := os.ReadFile(filepath.Join(root, "tests", "cases", p.File))
+		if err != nil {
+			return nil, err
+		}
+		var f struct {
+			Cases []map[string]any `json:"cases"`
+		}
+		if err := decode(b, &f); err != nil {
+			return nil, fmt.Errorf("%s: %w", p.File, err)
+		}
+		for _, c := range f.Cases {
+			if p.Select == nil || p.Select(c) {
+				out = append(out, c)
+			}
 		}
 	}
 	if p.Generate != nil {
 		out = append(out, p.Generate()...)
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("%s: no cases in %s and none generated", p.Name, p.File)
+		return nil, fmt.Errorf("%s: no cases selected from the file %q and none generated", p.Name, p.File)
 	}
 	return out, nil
 }
@@ -114,28 +116,72 @@ func (p Part) Passes(c Candidate, k map[string]any) (pass bool) {
 	if p.Check != nil {
 		return p.Check(c.Run(k), k)
 	}
-	b, err := json.Marshal(c.Run(k))
-	if err != nil {
-		return false
-	}
-	var got any
-	if err := json.Unmarshal(b, &got); err != nil {
-		return false
-	}
 	want := map[string]any{}
 	for f, v := range k {
 		if f != "params" && f != "note" && !slices.ContainsFunc(p.Input, func(in string) bool { return strings.Split(in, ":")[0] == f }) {
 			want[f] = v
 		}
 	}
-	return reflect.DeepEqual(got, want)
+	got, err := asJSON(c.Run(k))
+	if err != nil {
+		return false
+	}
+	w, err := asJSON(want)
+	if err != nil {
+		return false
+	}
+	return same(got, w)
 }
 
-// decode keeps numbers as their JSON text (json.Number), as the Gear reads data: 1.10 stays 1.10.
 func decode(b []byte, v any) error {
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.UseNumber()
 	return d.Decode(v)
+}
+
+func asJSON(v any) (any, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var out any
+	return out, decode(b, &out)
+}
+
+func same(a, b any) bool {
+	switch x := a.(type) {
+	case json.Number:
+		y, ok := b.(json.Number)
+		if !ok {
+			return false
+		}
+		rx, okx := new(big.Rat).SetString(string(x))
+		ry, oky := new(big.Rat).SetString(string(y))
+		return okx && oky && rx.Cmp(ry) == 0
+	case map[string]any:
+		y, ok := b.(map[string]any)
+		if !ok || len(x) != len(y) {
+			return false
+		}
+		for k, v := range x {
+			if w, ok := y[k]; !ok || !same(v, w) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		y, ok := b.([]any)
+		if !ok || len(x) != len(y) {
+			return false
+		}
+		for i := range x {
+			if !same(x[i], y[i]) {
+				return false
+			}
+		}
+		return true
+	}
+	return reflect.DeepEqual(a, b)
 }
 
 func normal(v any) any {
@@ -175,7 +221,7 @@ func checkFile(got any, k map[string]any) bool {
 	if f, ok := k["file"]; ok {
 		want["file"] = f
 	}
-	return reflect.DeepEqual(result(got), normal(want))
+	return same(result(got), normal(want))
 }
 
 func checkBatch(got any, k map[string]any) bool {
@@ -184,11 +230,11 @@ func checkBatch(got any, k map[string]any) bool {
 	for i, r := range rs {
 		rs[i] = result(r)
 	}
-	return reflect.DeepEqual(rs, normal(k["results"]))
+	return same(rs, normal(k["results"]))
 }
 
 func checkText(got any, k map[string]any) bool {
-	return reflect.DeepEqual(normal(got), normal(map[string]any{"results": k["results"]}))
+	return same(normal(got), normal(map[string]any{"results": k["results"]}))
 }
 
 func checkStream(got any, k map[string]any) bool {
@@ -203,5 +249,5 @@ func checkStream(got any, k map[string]any) bool {
 	d, _ := described(file).(map[string]any)
 	sheets, _ := d["sheets"].([]any)
 	sheet, _ := sheets[0].(map[string]any)
-	return reflect.DeepEqual(sheet["cells"], normal(k["cells"]))
+	return same(sheet["cells"], normal(k["cells"]))
 }

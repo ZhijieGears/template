@@ -12,8 +12,6 @@ type Case struct {
 	Case map[string]any
 }
 
-// Read gives the cases of the named files and of the generators, as the comparison runs them; numbers stay
-// json.Number, as the Gear reads them (1.10 stays 1.10).
 func Read(files []string, generated map[string]func() []map[string]any) func() []Case {
 	return func() []Case {
 		var out []Case

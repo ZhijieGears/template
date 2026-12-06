@@ -93,8 +93,6 @@ func Stream() []map[string]any {
 	}}
 }
 
-// Batches turns every case of the three fill case files that makes a file into one request of Batch copies of its
-// data set; each result must be the case's own. Numbers stay json.Number, as the Gear reads them (1.10 stays 1.10).
 func Batches() []map[string]any {
 	root, err := Root()
 	if err != nil {

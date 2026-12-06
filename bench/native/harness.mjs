@@ -14,8 +14,6 @@ function goRun(args, input) {
   return execFileSync("go", ["run", ...args], { input, maxBuffer: 1 << 30, encoding: "utf8" });
 }
 
-// Cases twice: inputs with numbers as their JSON text when text is true (1.10 stays 1.10, as the Gear reads data),
-// expectations as plain JSON.
 function load(part, text) {
   const raw = goRun(["../cases", part]);
   const inputs = text ? JSON.parse(raw, (k, v, c) => (typeof v === "number" ? c.source : v)) : JSON.parse(raw);
