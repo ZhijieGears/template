@@ -59,6 +59,15 @@ function passed(kind, results, wants) {
   return passing;
 }
 
+// settle collects twice around a turn of the event loop: V8 frees the backing stores of dead ArrayBuffers after the
+// collection, so measuring right after one gc() let earlier results' buffers vanish inside the next call and read as
+// negative growth (easy-template-x 8.1.1 read 0 B/value in bench/results/2026-12-06-7cdcc17).
+async function settle() {
+  globalThis.gc();
+  await new Promise((r) => setImmediate(r));
+  globalThis.gc();
+}
+
 function heap() {
   const m = process.memoryUsage();
   return m.heapUsed + m.external;
@@ -96,7 +105,7 @@ export async function main({ part, kind, text, setup, prepare }) {
   const calls = ok.length ? ok.map((i) => all[i]) : all;
   let allocated = 0;
   for (const c of calls) {
-    globalThis.gc();
+    await settle();
     const h = heap();
     await safe(c);
     allocated += Math.max(0, heap() - h);
