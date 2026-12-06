@@ -1,7 +1,8 @@
 # template
 
 - 契约：[`contract/openapi.yaml`](contract/openapi.yaml)；清单：[`gear.yaml`](gear.yaml)。
-- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`），由 `SPEC_DIR=<Mustache 规范 v1.4.3 的 specs 目录> python3 -I tests/make/make.py` 生成（只用标准库）：Office 模板在脚本里一个部件一个部件写出来，期望的结果照写进去的内容手写，不来自任何填充程序；`render-text.json` 先放规范 v1.4.3 的 interpolation、sections、inverted、comments、partials、delimiters 六个文件的全部用例（[mustache/spec](https://github.com/mustache/spec) 的 v1.4.3 标签，期望照抄规范），再放这个 Gear 自己的。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项，`note` 说明这个用例测什么，其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。
+- 各语言的实现都要通过的用例：`tests/cases/<操作>.json`，一个操作一个文件（`operation`、`cases`）。每个用例是一批里的一项：`params` 是整批共用的参数，`gear_test.go` 的 `batch` 写明哪几个字段组成请求里的一项，`note` 说明这个用例测什么，其余字段是这一项的结果；`batch` 的字段为空时，用例的 `request` 是整个请求，其余字段是整个响应。
+- 用例由 `tests/make/`（Go 的 `main` 包，只用标准库）生成：改了生成器后在仓库根上 `go run ./tests/make tests` 再提交，`TestGeneratedCasesAreCurrent` 重新生成并逐字节比。Office 模板在 `tests/make/opc.go` 里一个部件一个部件写出来，期望的结果照写进去的模板与数据手写在生成器里，不来自任何填充程序，这些用例的 `source` 是 `reference`；`render-text.json` 先放 Mustache 规范 v1.4.3 的 interpolation、sections、inverted、comments、partials、delimiters 六个文件里数据是对象的全部用例（规范的文件连同 MIT 许可证存在 `tests/sources/mustache-spec/`，取自 [mustache/spec](https://github.com/mustache/spec) 的 v1.4.3 标签，期望照抄规范，`source` 是那个文件的网址），再放这个 Gear 自己的（`reference`）。结果里没有实现回显的字段，用例文件不写 `echo`。
 - 填出的文件按内容比，不按字节：用例里每个文件写成 `internal/describe` 读出的样子（docx 的正文段落与各故事、图形 ID、域；xlsx 的单元格类型与值、合并、超链接、条件格式、验证、定义名、表；pptx 每个形状的文本、表格、图片与 ID、备注；都带排好序的部件名），测试与对比程序读回输出再比。
 - 安全输入都在用例里：DTD 与外部实体、压缩炸弹、不是 ZIP、给错了格式的包（工作簿交给 fillDocx）、数据里的标记与公式（原样成为文字）、控制字符、不是图片的图片、自己包含自己的局部模板、超过迭代、深度与输出限额的模板与数据；时间限额与模板大小的限额在 `gear_test.go` 里用配置测。
 - Go：`github.com/ZhijieGears/template`；`template.New(数据目录, 配置)` 实现生成的 `gen.Handler`，launchpad 在进程内直接调，远程调用用 `gen.Client`，签名相同。操作的错误响应引用契约里的 `#/components/responses/Problem`，`Gear.NewError` 用 `gearkit.ProblemFor` 填它。

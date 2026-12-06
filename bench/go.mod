@@ -5,8 +5,8 @@ go 1.27.4
 replace github.com/ZhijieGears/template => ../
 
 require (
-	github.com/ZhijieGears/devkit/go v0.12.9
-	github.com/ZhijieGears/gearkit/go v0.4.4
+	github.com/ZhijieGears/devkit/go v0.13.0
+	github.com/ZhijieGears/gearkit/go v0.4.5
 	github.com/ZhijieGears/template v0.0.0
 	github.com/bobiverse/docxplate v1.4.8
 	github.com/cbroglie/mustache v1.4.2
