@@ -20,7 +20,7 @@ func TestCorrectness(t *testing.T) {
 		for _, c := range p.Candidates {
 			passed := 0
 			for _, k := range cases {
-				if p.Passes(c, k) {
+				if p.Passes(c, c.Input(k), k) {
 					passed++
 				}
 			}
@@ -45,14 +45,7 @@ func BenchmarkParts(b *testing.B) {
 		if err != nil {
 			b.Fatal(err)
 		}
-		cands := make([]bench.Candidate, len(p.Candidates))
-		for i, c := range p.Candidates {
-			cands[i] = bench.Candidate{Calls: make([]func(), len(cases)), Pass: make([]bool, len(cases)), Same: c.Same}
-			for j, k := range cases {
-				cands[i].Calls[j] = func() { c.Run(k) }
-				cands[i].Pass[j] = p.Passes(c, k)
-			}
-		}
+		cands := p.BenchCandidates(cases)
 		b.Run(p.Name, func(b *testing.B) { bench.Part(b, p.OwnIndex(), cands) })
 	}
 }

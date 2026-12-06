@@ -32,21 +32,32 @@ type result struct {
 	Text     *string          `json:"text,omitempty"`
 }
 
-func Render(c map[string]any) any {
+type input struct {
+	src      string
+	partials map[string]string
+	raw      bool
+	data     []any
+}
+
+func Prepare(c map[string]any) any {
 	req, _ := c["request"].(map[string]any)
-	src, _ := req["template"].(string)
-	partials := map[string]string{}
+	in := input{partials: map[string]string{}, raw: req["escape"] == "none"}
+	in.src, _ = req["template"].(string)
 	if ps, ok := req["partials"].(map[string]any); ok {
 		for k, v := range ps {
-			partials[k], _ = v.(string)
+			in.partials[k], _ = v.(string)
 		}
 	}
-	raw := req["escape"] == "none"
-	data, _ := req["data"].([]any)
-	out := make([]result, len(data))
-	g := &guarded{partials: partials}
-	t, err := mustache.ParseStringPartialsRaw(src, g, raw)
-	for i, d := range data {
+	in.data, _ = req["data"].([]any)
+	return in
+}
+
+func Run(v any) any {
+	in, _ := v.(input)
+	out := make([]result, len(in.data))
+	g := &guarded{partials: in.partials}
+	t, err := mustache.ParseStringPartialsRaw(in.src, g, in.raw)
+	for i, d := range in.data {
 		g.n = 0
 		if err != nil {
 			out[i].Problems = []map[string]any{{"code": "tag"}}

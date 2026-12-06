@@ -14,15 +14,22 @@ import (
 
 var placeholder = regexp.MustCompile(`\{\{([#/]?)([^{}]+)\}\}`)
 
-func Fill(c map[string]any) any {
+type input struct {
+	template []byte
+	data     map[string]any
+}
+
+func Prepare(c map[string]any) any {
 	p, _ := c["params"].(map[string]any)
 	s, _ := p["template"].(string)
-	tpl, err := base64.StdEncoding.DecodeString(s)
-	if err != nil {
-		return nil
-	}
+	tpl, _ := base64.StdEncoding.DecodeString(s)
 	data, _ := c["data"].(map[string]any)
-	out, err := fill(tpl, data)
+	return input{tpl, data}
+}
+
+func Run(v any) any {
+	in, _ := v.(input)
+	out, err := fill(in.template, in.data)
 	if err != nil {
 		return nil
 	}

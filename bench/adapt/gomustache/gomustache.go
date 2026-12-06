@@ -13,19 +13,30 @@ type result struct {
 	Text     *string          `json:"text,omitempty"`
 }
 
-func Render(c map[string]any) any {
+type input struct {
+	src      string
+	partials map[string]string
+	data     []any
+}
+
+func Prepare(c map[string]any) any {
 	req, _ := c["request"].(map[string]any)
-	src, _ := req["template"].(string)
-	partials := map[string]string{}
+	in := input{partials: map[string]string{}}
+	in.src, _ = req["template"].(string)
 	if ps, ok := req["partials"].(map[string]any); ok {
 		for k, v := range ps {
-			partials[k], _ = v.(string)
+			in.partials[k], _ = v.(string)
 		}
 	}
-	data, _ := req["data"].([]any)
-	out := make([]result, len(data))
-	for i, d := range data {
-		s, err := mustache.Render(src, d, partials)
+	in.data, _ = req["data"].([]any)
+	return in
+}
+
+func Run(v any) any {
+	in, _ := v.(input)
+	out := make([]result, len(in.data))
+	for i, d := range in.data {
+		s, err := mustache.Render(in.src, d, in.partials)
 		if err != nil {
 			out[i].Problems = []map[string]any{{"code": "tag"}}
 			continue

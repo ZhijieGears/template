@@ -11,7 +11,7 @@ import (
 
 func main() {
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: go run ./cases <part>")
+		fmt.Fprintln(os.Stderr, "usage: go run ./cases/print <part>")
 		os.Exit(2)
 	}
 	parts, err := compare.Find(os.Args[1:])

@@ -1,7 +1,8 @@
-// Native benchmark loop for devkit v0.12.4 gearbench (bench/native.yaml), run with node --expose-gc from bench/native:
+// Native benchmark loop for devkit v0.12.9 gearbench (bench/native.yaml), run with node --expose-gc from bench/native:
 // prints "value <ns> <cpu-ns> <B>" per sample, "mem <bytes>" when GEARBENCH_MEM=1 and "cases <passed>/<total>".
-// The cases come from bench/cases (file and generated cases as bench/compare runs them); outputs are compared
-// after bench/describe reads them back, as bench/compare does. Node.js 24 has no allocation counter: B/value is the
+// mem and B are printed as the raw differences, negative below the baseline, for gearbench to clamp and report
+// (devkit v0.12.9 README, bench/native.yaml). The cases come from bench/cases (file and generated cases as
+// bench/compare runs them); outputs are compared after bench/describe reads them back, as bench/compare does. Node.js 24 has no allocation counter: B/value is the
 // heap growth across one call after a forced GC (process.memoryUsage, heapUsed + external), so a GC inside a call
 // makes it an undercount. Time and allocations are over the cases the candidate passes (all of them when it passes
 // none), as gearbench's same-case readings are (devkit v0.12.4 README); the indexes go to stderr as "passed 3,7" for
@@ -15,7 +16,7 @@ function goRun(args, input) {
 }
 
 function load(part, text) {
-  const raw = goRun(["../cases", part]);
+  const raw = goRun(["../cases/print", part]);
   const inputs = text ? JSON.parse(raw, (k, v, c) => (typeof v === "number" ? c.source : v)) : JSON.parse(raw);
   return { inputs: inputs.cases, wants: JSON.parse(raw).cases };
 }
@@ -108,7 +109,7 @@ export async function main({ part, kind, text, setup, prepare }) {
     await settle();
     const h = heap();
     await safe(c);
-    allocated += Math.max(0, heap() - h);
+    allocated += heap() - h;
   }
   const count = Number(process.env.GEARBENCH_COUNT || "5");
   for (let s = 0; s < count; s++) {

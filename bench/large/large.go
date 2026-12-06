@@ -4,11 +4,12 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/ZhijieGears/template/internal/casejson"
 )
 
 const (
@@ -107,9 +108,7 @@ func Batches() []map[string]any {
 		var cf struct {
 			Cases []map[string]any `json:"cases"`
 		}
-		d := json.NewDecoder(bytes.NewReader(b))
-		d.UseNumber()
-		if err := d.Decode(&cf); err != nil {
+		if err := casejson.Decode(b, &cf); err != nil {
 			panic(err)
 		}
 		for _, c := range cf.Cases {

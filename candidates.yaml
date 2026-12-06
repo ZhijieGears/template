@@ -58,11 +58,11 @@ functions:
     - {name: tomwatkins1994/go-docx-template, project: 'https://github.com/tomwatkins1994/go-docx-template', version: v0.9.0, lang: go, license: AGPL-3.0, fit: {extras: none, released: '2025-12-31', commits: 7, license_use: none, deploy: 进程内纯 Go, vulns: none}, why: 'AGPL-3.0，进程内链接要求整个服务按 AGPL 开源，放不进项目'}
     - {name: longrl/docweaver, project: 'https://github.com/longrl/docweaver', version: v0.1.0, lang: go, license: MIT, fit: {extras: 书签、Word 原生列表、表达式求值器, released: '2026-07-24', commits: 10, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: '条件是表达式（逻辑运算、三目运算、size()），与要求冲突；表格要在代码里做成 TableData；2026 年才建，0.1 版'}
     - {name: senny/sablon, project: 'https://github.com/senny/sablon', version: 0.4.4, lang: ruby, license: MIT, fit: {extras: HTML 转 Word, released: '2026-11-06', commits: 10, license_use: project, deploy: 单独的 Ruby 服务, vulns: none}, why: '模板是 MERGEFIELD 合并域，条件是 Ruby 表达式；要 Ruby 运行时（不在我们运行的语言里）'}
-    - {name: Aspose.Words, project: 'https://products.aspose.com/words/', version: 26.11.0, lang: csharp, license: Aspose 商业许可, why: '商业许可，要付费；LINQ Reporting 的模板是 C# 表达式（<<if [a > 1]>>），与要求冲突；要另起 .NET 或 JVM 服务'}
-    - {name: Syncfusion DocIO, project: 'https://www.syncfusion.com/document-sdk/net-word-library', version: 35.2.15, lang: csharp, license: Syncfusion 商业许可, why: '商业许可（社区版限收入与人数）；模板是 Word 的合并域，不是文本占位；要另起 .NET 服务'}
-    - {name: MESCIUS DsWord, project: 'https://developer.mescius.com/document-solutions/dot-net-word-api', version: 9.2.3, lang: csharp, license: MESCIUS 商业许可, why: '商业许可，要付费；要另起 .NET 服务'}
-    - {name: Docmosis, project: 'https://www.docmosis.com/', lang: java, license: Docmosis 商业许可, why: '商业许可，要付费（或把文档交给它的云服务）；要另起 JVM 服务'}
-    - {name: Templater, project: 'https://templater.info/', version: 8.4.0, lang: csharp, license: Templater 商业许可, why: '商业许可，要付费；要另起 .NET 或 JVM 服务'}
+    - {name: Aspose.Words, project: 'https://products.aspose.com/words/', version: 26.11.0, lang: csharp, license: Aspose 商业许可, fit: {extras: 邮件合并、LINQ Reporting 模板、全部格式的转换, released: '2026-11-10', commits: none, license_use: none, deploy: 单独的 .NET 或 JVM 服务，要付费许可, vulns: none}, why: '商业许可，要付费；LINQ Reporting 的模板是 C# 表达式（<<if [a > 1]>>），与要求冲突；要另起 .NET 或 JVM 服务'}
+    - {name: Syncfusion DocIO, project: 'https://www.syncfusion.com/document-sdk/net-word-library', version: 35.2.15, lang: csharp, license: Syncfusion 商业许可, fit: {extras: 邮件合并、转 PDF, released: '2026-11-30', commits: none, license_use: none, deploy: 单独的 .NET 服务，要付费许可, vulns: none}, why: '商业许可（社区版限收入与人数）；模板是 Word 的合并域，不是文本占位；要另起 .NET 服务'}
+    - {name: MESCIUS DsWord, project: 'https://developer.mescius.com/document-solutions/dot-net-word-api', version: 9.2.3, lang: csharp, license: MESCIUS 商业许可, fit: {extras: 报表模板、转 PDF, released: '2026-11-30', commits: none, license_use: none, deploy: 单独的 .NET 服务，要付费许可, vulns: none}, why: '商业许可，要付费；要另起 .NET 服务'}
+    - {name: Docmosis, project: 'https://www.docmosis.com/', lang: java, license: Docmosis 商业许可, fit: {extras: 云服务、转 PDF, released: none, commits: none, license_use: none, deploy: 单独的 JVM 服务或它的云服务，要付费许可, vulns: none}, why: '商业许可，要付费（或把文档交给它的云服务）；要另起 JVM 服务'}
+    - {name: Templater, project: 'https://templater.info/', version: 8.4.0, lang: csharp, license: Templater 商业许可, fit: {extras: 插件、Excel 与 Word 共用一套标签, released: '2026-09-21', commits: none, license_use: none, deploy: 单独的 .NET 或 JVM 服务，要付费许可, vulns: none}, why: '商业许可，要付费；要另起 .NET 或 JVM 服务'}
   "xlsx 模板填充：公式、样式、条件格式、大数据流式写":
   - part: xlsx 模板填充
     status: 进行中
@@ -204,7 +204,7 @@ functions:
     - {name: JJJJJJack/go-template-docx, project: 'https://github.com/JJJJJJack/go-template-docx', version: v1.4.10, lang: go, license: MIT, fit: {extras: 自定义模板函数, released: '2026-10-15', commits: 13, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: '同 docx 部分：text/template 的表达式与要求冲突，没有限额'}
     - {name: LibreOffice, project: 'https://github.com/LibreOffice/core', version: 26.8.3, lang: c_cpp, license: MPL-2.0, fit: {extras: 邮件合并成多份文件, released: '2026-11-09', commits: 10666, license_use: project, deploy: 单独的服务（headless soffice 进程），安装约 500 MB, vulns: none}, why: '同 docx 部分：没有循环表格的模板语言，每个文件按秒计'}
     - {name: SiliconCatalyst/officeforge, project: 'https://github.com/SiliconCatalyst/officeforge', version: v0.6.1, lang: go, license: MIT, fit: {extras: CSV 与 JSON 批量出文件、命令行, released: '2025-12-30', commits: 21, license_use: project, deploy: 进程内纯 Go, vulns: none}, why: '只按关键字替换，没有循环、条件与图片（缺核心功能），批量是按 CSV 的每一行出一个文件'}
-    - {name: Aspose.Words, project: 'https://products.aspose.com/words/', version: 26.11.0, lang: csharp, license: Aspose 商业许可, why: '同 docx 部分：商业许可，要付费；模板是表达式；要另起 .NET 或 JVM 服务'}
+    - {name: Aspose.Words, project: 'https://products.aspose.com/words/', version: 26.11.0, lang: csharp, license: Aspose 商业许可, fit: {extras: 邮件合并、LINQ Reporting 模板、全部格式的转换, released: '2026-11-10', commits: none, license_use: none, deploy: 单独的 .NET 或 JVM 服务，要付费许可, vulns: none}, why: '同 docx 部分：商业许可，要付费；模板是表达式；要另起 .NET 或 JVM 服务'}
   模板语言沙箱渲染:
   - part: 文本模板沙箱渲染
     status: 进行中

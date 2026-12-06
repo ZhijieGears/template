@@ -1,7 +1,7 @@
-github.com/ZhijieGears/devkit/go v0.12.5 h1:2ZrUoms4lKHxE9CG8vuvdxn/pgSUyi6hI71jW5tzmUE=
-github.com/ZhijieGears/devkit/go v0.12.5/go.mod h1:PP+5/ZLPkJgU3gdPQoIf4XJOVowAGXrJ35RWKHynSG8=
-github.com/ZhijieGears/gearkit/go v0.4.2 h1:X60igJEn8zMf2D8qJlvJ6wFFo5dyc3cPW/wVtUquf9E=
-github.com/ZhijieGears/gearkit/go v0.4.2/go.mod h1:7ltc2zUQ8sFJIyxahunkOBYz/YnXPehSgrwC6/ch0Wo=
+github.com/ZhijieGears/devkit/go v0.12.9 h1:cxOa9BEx6K3UlRd/io8Rbq9sc+VmsWtwtidCmJsN3LY=
+github.com/ZhijieGears/devkit/go v0.12.9/go.mod h1:PP+5/ZLPkJgU3gdPQoIf4XJOVowAGXrJ35RWKHynSG8=
+github.com/ZhijieGears/gearkit/go v0.4.4 h1:y5emg7BbdlAiXuGF1FY4Cdtr/oScyDBPp/JpCICjf+I=
+github.com/ZhijieGears/gearkit/go v0.4.4/go.mod h1:7ltc2zUQ8sFJIyxahunkOBYz/YnXPehSgrwC6/ch0Wo=
 github.com/bobiverse/docxplate v1.4.8 h1:1QXBHVi/EuqfOwl346pTj4VYPTf0G5RdoyBTYTD1wW8=
 github.com/bobiverse/docxplate v1.4.8/go.mod h1:i8IRxlZukkTr9xzaoV2sRhI+xHjSs5IkM0IG5Nl2EBA=
 github.com/cbroglie/mustache v1.4.2 h1:yHvAjVmSyYwCmEIYq7kBaZ4A+Q3kSYjJheLdB2H2r9U=

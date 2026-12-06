@@ -9,48 +9,60 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ZhijieGears/template/bench/footprint/cases"
-	"github.com/ZhijieGears/template/bench/large"
-	"github.com/ZhijieGears/template/bench/own"
+	"github.com/ZhijieGears/template/bench/compare"
 )
 
-var run = map[string]func(map[string]any) any{
-	"fill-docx.json": own.FillDocx,
-	"fill-xlsx.json": own.FillXlsx,
-	"fill-pptx.json": own.FillPptx,
-	"stream":         own.FillXlsx,
+var parts = []struct{ part, stem, ext string }{
+	{"docx 模板填充", "fill-docx", "docx"},
+	{"xlsx 模板填充", "fill-xlsx", "xlsx"},
+	{"pptx 模板填充", "fill-pptx", "pptx"},
+	{"xlsx 大数据流式写", "stream", "xlsx"},
 }
-
-var ext = map[string]string{"fill-docx.json": "docx", "fill-xlsx.json": "xlsx", "fill-pptx.json": "pptx", "stream": "xlsx"}
 
 func main() {
 	if len(os.Args) != 2 {
 		fmt.Fprintln(os.Stderr, "usage: go run ./dump <folder>")
 		os.Exit(2)
 	}
-	all := cases.Read([]string{"fill-docx.json", "fill-xlsx.json", "fill-pptx.json"}, map[string]func() []map[string]any{"stream": large.Stream})()
-	for i, c := range all {
-		b, err := json.Marshal(run[c.File](c.Case))
+	i := 0
+	for _, d := range parts {
+		ps, err := compare.Find([]string{d.part})
 		if err != nil {
 			panic(err)
 		}
-		var r struct {
-			File string `json:"file"`
-		}
-		if err := json.Unmarshal(b, &r); err != nil {
-			panic(err)
-		}
-		if r.File == "" {
-			continue
-		}
-		data, err := base64.StdEncoding.DecodeString(r.File)
+		p := ps[0]
+		own := p.Candidates[p.OwnIndex()]
+		cs, err := p.Cases("..")
 		if err != nil {
 			panic(err)
 		}
-		name := filepath.Join(os.Args[1], fmt.Sprintf("%02d-%s.%s", i, c.File[:len(c.File)-len(filepath.Ext(c.File))], ext[c.File]))
-		if err := os.WriteFile(name, data, 0o600); err != nil {
-			panic(err)
+		for _, c := range cs {
+			write(own.Run(own.Input(c)), filepath.Join(os.Args[1], fmt.Sprintf("%02d-%s.%s", i, d.stem, d.ext)), c["note"])
+			i++
 		}
-		fmt.Printf("%s\t%v\n", filepath.Base(name), c.Case["note"])
 	}
+}
+
+func write(result any, name string, note any) {
+	b, err := json.Marshal(result)
+	if err != nil {
+		panic(err)
+	}
+	var r struct {
+		File string `json:"file"`
+	}
+	if err := json.Unmarshal(b, &r); err != nil {
+		panic(err)
+	}
+	if r.File == "" {
+		return
+	}
+	data, err := base64.StdEncoding.DecodeString(r.File)
+	if err != nil {
+		panic(err)
+	}
+	if err := os.WriteFile(name, data, 0o600); err != nil {
+		panic(err)
+	}
+	fmt.Printf("%s\t%v\n", filepath.Base(name), note)
 }

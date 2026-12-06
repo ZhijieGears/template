@@ -3,8 +3,8 @@
 // that holds it, and conditions are triggers that remove a row, list or table. Before the template is opened, the
 // adapter rewrites the one shape that maps onto that mechanically: a {{#list}} section over a list whose tags stand
 // alone in the paragraphs around one paragraph, or that opens and closes inside one table row, loses its tags and
-// its inner {{x}} become {{list.x}} ({{.}} becomes {{list}}). The rewrite is cached per case, so the timing is
-// docxplate's own work. The data goes in as JSON: given a map, Template.Params in v1.4.8 skips the walk that names
+// its inner {{x}} become {{list.x}} ({{.}} becomes {{list}}). The rewrite and the data's JSON are made in Prepare,
+// outside the timing. The data goes in as JSON: given a map, Template.Params in v1.4.8 skips the walk that names
 // the nested parameters (JSONToParams does it), and no {{list.x}} is found.
 package docxplate
 
@@ -14,48 +14,44 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
-	"reflect"
 	"regexp"
 	"strings"
-	"sync"
 
 	"github.com/bobiverse/docxplate"
 )
 
-var rewritten sync.Map
-
-func Fill(c map[string]any) any {
-	data, _ := c["data"].(map[string]any)
-	key := reflect.ValueOf(c).Pointer()
-	tpl, ok := rewritten.Load(key)
-	if !ok {
-		p, _ := c["params"].(map[string]any)
-		s, _ := p["template"].(string)
-		raw, err := base64.StdEncoding.DecodeString(s)
-		if err != nil {
-			return map[string]any{"problems": []map[string]any{{"code": "file"}}}
-		}
-		tpl, _ = rewritten.LoadOrStore(key, rewrite(raw, data))
-	}
-	b, _ := tpl.([]byte)
-	return fill(b, data)
+type input struct {
+	template []byte
+	data     []byte
 }
 
-func fill(tpl []byte, data map[string]any) (out any) {
+func Prepare(c map[string]any) any {
+	data, _ := c["data"].(map[string]any)
+	p, _ := c["params"].(map[string]any)
+	s, _ := p["template"].(string)
+	raw, err := base64.StdEncoding.DecodeString(s)
+	if err != nil {
+		return input{}
+	}
+	j, err := json.Marshal(data)
+	if err != nil {
+		return input{}
+	}
+	return input{rewrite(raw, data), j}
+}
+
+func Run(v any) (out any) {
+	in, _ := v.(input)
 	defer func() {
 		if recover() != nil {
 			out = map[string]any{"problems": []map[string]any{{"code": "tag"}}}
 		}
 	}()
-	t, err := docxplate.OpenTemplateWithBytes(tpl)
+	t, err := docxplate.OpenTemplateWithBytes(in.template)
 	if err != nil {
 		return map[string]any{"problems": []map[string]any{{"code": "file"}}}
 	}
-	j, err := json.Marshal(data)
-	if err != nil {
-		return map[string]any{"problems": []map[string]any{{"code": "value"}}}
-	}
-	t.Params(j)
+	t.Params(in.data)
 	b, err := t.Bytes()
 	if err != nil {
 		return map[string]any{"problems": []map[string]any{{"code": "file"}}}

@@ -1,6 +1,6 @@
 // Command subset times this Gear's own implementation of a part on the cases a native candidate passes, the
 // indexes its bench prints to stderr ("passed 3,7"), so the native readings, which gearbench takes over those cases
-// only (devkit v0.12.4 README, same-case readings), have a reading of ours to compare with. It prints the native
+// only (devkit v0.12.4 README, same-case readings); the inputs are prepared before the timing, as gearbench does, have a reading of ours to compare with. It prints the native
 // protocol's lines: "value <ns> <cpu-ns> <B>" per sample of 1 s, GEARBENCH_COUNT samples (5 when unset).
 //
 // Usage, from bench/: go run ./subset <part> <indexes>
@@ -32,19 +32,18 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
-	var cases []map[string]any
+	own := p.Candidates[p.OwnIndex()]
+	var cases []any
 	for _, s := range strings.Split(os.Args[2], ",") {
 		i, err := strconv.Atoi(s)
 		if err != nil || i < 0 || i >= len(all) {
 			fail(fmt.Errorf("bad index %q", s))
 		}
-		cases = append(cases, all[i])
-	}
-	own := p.Candidates[p.OwnIndex()]
-	for _, c := range cases {
-		if !p.Passes(own, c) {
-			fail(fmt.Errorf("own fails case %q", c["note"]))
+		in := own.Input(all[i])
+		if !p.Passes(own, in, all[i]) {
+			fail(fmt.Errorf("own fails case %q", all[i]["note"]))
 		}
+		cases = append(cases, in)
 	}
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
