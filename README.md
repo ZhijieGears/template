@@ -44,7 +44,7 @@
 
 ## 候选与选择
 
-六个部分都还在比（`candidates.yaml` 里状态是进行中），自己的实现用例全过。找到的现成实现大多不能原样跑这里的用例：模板语言是带表达式的 Jinja2、Liquid、Go text/template、C# 或 JEXL，与“条件只写字段名”冲突；或者只做占位替换、只能从空白写、停止维护、要另起 JVM 或 .NET 服务。语义最接近的几个按原生方式比：docxtemplater（docx、pptx、批量）、easy-template-x（docx）、xlsx-template（xlsx 两个部分）。Go 的进程内比：文本渲染与 cbroglie/mustache（它没有任何限额，自己包含自己的局部模板会让进程崩溃），xlsx 大数据流式写与 excelize 的 StreamWriter。LibreOffice 26.2.6 打开用例填出的全部 29 个文件都转成了 PDF（`bench/results/2026-12-05-libreoffice/`，`bench/dump` 写出这些文件）。读数、每个候选没选的理由与五类找到的候选见 `candidates.yaml`。
+六个部分都选了自己写的（`rewrite` 都是 `flawed`）：自己的实现用例全过，测过的候选都缺核心功能或没有限额，在它们过的那些用例上（`bench/subset` 量自己写的在这些用例上的耗时）文档与表格的填充自己写的快 1.4–17 倍，只有文本渲染比 cbroglie/mustache 每次慢约 0.5 µs。状态仍是进行中，发布前还要做候选的盲核对。找到的现成实现大多不能原样跑这里的用例：模板语言是带表达式的 Jinja2、Liquid、Go text/template、C# 或 JEXL，与“条件只写字段名”冲突；或者只做占位替换、只能从空白写、停止维护、要另起 JVM 或 .NET 服务。语义最接近的几个按原生方式比：docxtemplater（docx、pptx、批量）、easy-template-x（docx）、xlsx-template（xlsx 两个部分）。Go 的进程内比：文本渲染与 cbroglie/mustache（它没有任何限额，自己包含自己的局部模板会让进程崩溃），xlsx 大数据流式写与 excelize 的 StreamWriter。LibreOffice 26.2.6 打开用例填出的全部 29 个文件都转成了 PDF（`bench/results/2026-12-05-libreoffice/`，`bench/dump` 写出这些文件）。读数、每个候选没选的理由与五类找到的候选见 `candidates.yaml`。
 
 用 devkit 的 `gearbench` 量（用法与 `bench/` 的约定见 devkit 的 README），原始输出在 `bench/results/`。`bench/compare/parts.go` 列出每个部分的用例与 Go 的对比程序跑的候选（还在竞争、有的用例不过的写 `Same: true`）；“xlsx 大数据流式写”（20000 行）与“批量生成”（三个用例文件里每个出文件的用例各配 100 份数据为一个请求）的用例由 `bench/large` 生成；每个部分的结果都读回成 `internal/describe` 的样子再比。Node.js 的候选列在 `bench/native.yaml`，程序在 `bench/native/`：版本由 `package-lock.json` 钉住，量之前在 `bench/native/` 里 `npm ci --ignore-scripts`（这几个包都没有安装脚本）；它们经 `bench/cases` 取与 Go 的对比程序相同的用例（含生成的），经 `bench/describe` 读回输出再比。
 
