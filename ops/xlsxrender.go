@@ -218,7 +218,7 @@ func (x *xrender) cellRef(s string, sh *xsheet) string {
 
 func (x *xrender) copies(s string, sh *xsheet) []string {
 	r, ok := parseArea(s)
-	if !ok || !sh.blocks {
+	if !ok {
 		return []string{s}
 	}
 	var chain []*block
@@ -533,6 +533,8 @@ func (e *emitter) filled(c *xcell, st stack, shut string) error {
 	}
 	o.WriteString(c.attrs + ` t="inlineStr"><` + pre + "is>")
 	o.Write(r.out.Bytes())
+	// The text renderer has counted these bytes; the row counts only the rest.
+	e.counted += r.out.Len()
 	o.WriteString("</" + pre + "is>" + shut)
 	return nil
 }

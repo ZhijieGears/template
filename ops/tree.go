@@ -290,8 +290,9 @@ func paraOf(n *Node, d dialect) *Node {
 
 func wrap(open, shut *Node, d dialect) error {
 	a, b := ancestors(open), ancestors(shut)
+	// Both tags are runs of their own, so neither holds the other and the two paths part before either ends.
 	k := 0
-	for k < len(a) && k < len(b) && a[k] == b[k] {
+	for a[k] == b[k] {
 		k++
 	}
 	lca := a[k-1]
@@ -326,7 +327,7 @@ func wrap(open, shut *Node, d dialect) error {
 		return nil
 	}
 	for _, p := range []*Node{po, ps} {
-		if p == nil || p.Parent == nil || !emptyPara(p, d) {
+		if !emptyPara(p, d) {
 			continue
 		}
 		if p.Parent == w || otherPara(p, d) {
@@ -363,8 +364,8 @@ func maxID(root *Node, d dialect) int {
 	}
 	root.Walk(func(n *Node) bool {
 		if n.Is(d.idSpace, d.idElem) {
-			if v, err := strconv.Atoi(n.Attr("", "id")); err == nil && v > m {
-				m = v
+			if v, err := strconv.Atoi(n.Attr("", "id")); err == nil {
+				m = max(m, v)
 			}
 		}
 		return true
