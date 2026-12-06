@@ -83,6 +83,10 @@ func TestNamespacesFollowTheirScope(t *testing.T) {
 			break
 		}
 	}
+	doc2 := mustParse(t, `<r xmlns="D"><y xmlns="E"><z/></y><z/></r>`)
+	if got := doc2.Root().Elems()[1].Space; got != "D" {
+		t.Errorf("a default namespace leaks out of its element: %s", got)
+	}
 	x := doc.Root().Elems()[2]
 	if x.Attr("A", "v") != "1" || x.Attr("Q", "v") != "2" || x.Attr("", "v") != "" {
 		t.Errorf("attributes %+v", x.Attrs)

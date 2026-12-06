@@ -11,7 +11,7 @@ func slideFile(t *testing.T, ns, shapes string) []byte {
 	t.Helper()
 	ct := `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/ppt/presentation.xml" ContentType="` + ox + `presentationml.presentation.main+xml"/></Types>`
 	return zipOf(t, zpart{name: "[Content_Types].xml", data: []byte(ct)},
-		zpart{name: "_rels/.rels", data: relsXML(`<Relationship Id="rId1" Type="`+transitional+`officeDocument" Target="ppt/presentation.xml"/>`)},
+		zpart{name: "_rels/.rels", data: relsXML(`<Relationship Id="rId1" Type="` + transitional + `officeDocument" Target="ppt/presentation.xml"/>`)},
 		zpart{name: "ppt/presentation.xml", data: []byte(`<p:presentation xmlns:p="` + NsP + `"/>`)},
 		zpart{name: "ppt/_rels/presentation.xml.rels", data: relsXML(`<Relationship Id="rId1" Type="`+transitional+`slide" Target="slides/slide1.xml"/>`,
 			`<Relationship Id="rId2" Type="`+transitional+`slide" Target="slides/missing.xml"/>`)},
@@ -68,11 +68,13 @@ func TestPictureUsesTheSlidesPrefixes(t *testing.T) {
 }
 
 func TestImageTagSharesItsShapeWithNoOtherTag(t *testing.T) {
-	shape := sp(`<p:cNvPr id="2" name="P"/>`, `<p:spPr/>`, ap("{{%p}}")+ap("{{name}}"))
-	_, err := compilePptx(slideFile(t, pptNS, shape), DefaultLimits())
-	var re *RenderError
-	if !errors.As(err, &re) || re.Code != ProblemTag || re.Tag != "{{%p}}" {
-		t.Errorf("got %v", err)
+	for _, other := range []string{"{{name}}", "{{%q}}"} {
+		shape := sp(`<p:cNvPr id="2" name="P"/>`, `<p:spPr/>`, ap("{{%p}}")+ap(other))
+		_, err := compilePptx(slideFile(t, pptNS, shape), DefaultLimits())
+		var re *RenderError
+		if !errors.As(err, &re) || re.Code != ProblemTag || re.Tag != "{{%p}}" {
+			t.Errorf("%s: got %v", other, err)
+		}
 	}
 }
 

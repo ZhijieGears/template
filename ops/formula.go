@@ -194,6 +194,7 @@ func cellAt(f string, i int) (col, row int, absCol, absRow bool, end int, ok boo
 	return col, row, absCol, absRow, end, ok
 }
 
+// rowAt reads at most eight digits; a ninth leaves end on a digit, which every caller rejects as not ending the reference.
 func rowAt(f string, i int) (row int, abs bool, end int, ok bool) {
 	j := i
 	if j < len(f) && f[j] == '$' {
@@ -205,7 +206,7 @@ func rowAt(f string, i int) (row int, abs bool, end int, ok bool) {
 		row = row*10 + int(f[j]-'0')
 		j++
 	}
-	if j == s || row < 1 || row > maxRows || j < len(f) && f[j] >= '0' && f[j] <= '9' {
+	if j == s || row < 1 || row > maxRows {
 		return 0, false, 0, false
 	}
 	return row, abs, j, true

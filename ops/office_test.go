@@ -168,9 +168,9 @@ func TestSectionAcrossFootnotesIsAProblem(t *testing.T) {
 	ct := `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="` + ox + `wordprocessingml.document.main+xml"/></Types>`
 	notes := `<w:footnotes ` + wNS + `><w:footnote w:id="1">` + p(r("{{#a}}")) + `</w:footnote><w:footnote w:id="2">` + p(r("{{/a}}")) + `</w:footnote></w:footnotes>`
 	file := zipOf(t, zpart{name: "[Content_Types].xml", data: []byte(ct)},
-		zpart{name: "_rels/.rels", data: relsXML(`<Relationship Id="rId1" Type="`+transitional+`officeDocument" Target="word/document.xml"/>`)},
+		zpart{name: "_rels/.rels", data: relsXML(`<Relationship Id="rId1" Type="` + transitional + `officeDocument" Target="word/document.xml"/>`)},
 		zpart{name: "word/document.xml", data: []byte(`<w:document ` + wNS + `><w:body>` + p(r("x")) + `</w:body></w:document>`)},
-		zpart{name: "word/_rels/document.xml.rels", data: relsXML(`<Relationship Id="rId1" Type="`+transitional+`footnotes" Target="footnotes.xml"/>`)},
+		zpart{name: "word/_rels/document.xml.rels", data: relsXML(`<Relationship Id="rId1" Type="` + transitional + `footnotes" Target="footnotes.xml"/>`)},
 		zpart{name: "word/footnotes.xml", data: []byte(notes)})
 	_, err := compileDocx(file, DefaultLimits())
 	var re *RenderError

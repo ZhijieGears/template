@@ -47,6 +47,9 @@ func TestFormulaReferences(t *testing.T) {
 		"[1]Sheet1!A1+A2":                 "[1]Sheet1!A1+«A2»",
 		"'[1]My Sheet'!A1+A2":             "'[1]My Sheet'!A1+«A2»",
 		"[1]!Name+A2":                     "[1]!Name+«A2»",
+		"Z0z9À!A1":                        "«Z0z9À!A1»",
+		"Sheet1:!A1":                      "Sheet1:!«A1»",
+		"1:2x":                            "1:2x",
 	} {
 		ps := parseFormula(f)
 		if got := marked(ps); got != want {
@@ -56,6 +59,11 @@ func TestFormulaReferences(t *testing.T) {
 			if got := joinFormula(ps); got != f {
 				t.Errorf("%s comes back as %s", f, got)
 			}
+		}
+	}
+	for f, n := range map[string]int{"A1": 1, "A1+S!B2": 3, "(A1)": 3} {
+		if ps := parseFormula(f); len(ps) != n {
+			t.Errorf("%s: %d pieces, want %d", f, len(ps), n)
 		}
 	}
 	if ps := parseFormula("'My ''Sheet'''!C3"); ps[0].ref.name != "My 'Sheet'" {

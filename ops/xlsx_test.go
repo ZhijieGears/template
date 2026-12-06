@@ -58,7 +58,9 @@ func istr(ref, s string) string {
 	return `<c r="` + ref + `" t="inlineStr"><is><t>` + s + `</t></is></c>`
 }
 
-func rowOf(n string, cells ...string) string { return `<row r="` + n + `">` + strings.Join(cells, "") + `</row>` }
+func rowOf(n string, cells ...string) string {
+	return `<row r="` + n + `">` + strings.Join(cells, "") + `</row>`
+}
 
 func contains(t *testing.T, what, got string, wants ...string) {
 	t.Helper()
@@ -207,7 +209,13 @@ func TestMalformedSheets(t *testing.T) {
 			t.Errorf("%s: %v", c.name, err)
 		}
 	}
-	file := bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: ws(`<sheetData><row r="1048576"/></sheetData>`)}}})
+	file := bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: ws(`<sheetData/>`)}},
+		wbRels: []string{`<Relationship Id="p" Type="` + transitional + `pivotCacheDefinition" Target="p.xml"/>`},
+		parts:  []zpart{{name: "xl/p.xml", data: []byte(`<pivotCacheDefinition`)}}})
+	if _, err := compileXlsx(file, DefaultLimits()); problemOf(t, err) != "malformed" {
+		t.Errorf("a malformed pivot cache: %v", err)
+	}
+	file = bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: ws(`<sheetData><row r="1048576"/></sheetData>`)}}})
 	if _, err := compileXlsx(file, DefaultLimits()); err != nil {
 		t.Errorf("last row: %v", err)
 	}
@@ -260,6 +268,15 @@ func TestLayoutLimits(t *testing.T) {
 	}
 	if _, err := tpl.render(context.Background(), map[string]any{"a": []any{1, 2, 3}, "b": false}, l); problemOf2(err) != string(ProblemOutput) {
 		t.Errorf("the last row pushed past the sheet: %v", err)
+	}
+	nested := ws(`<sheetData>` + rowOf("1", istr("A1", "{{#a}}")) + rowOf("2", istr("A2", "{{#b}}"), istr("B2", "{{/b}}")) +
+		rowOf("3", istr("A3", "{{#c}}"), istr("B3", "{{/c}}")) + rowOf("4", istr("A4", "{{/a}}")) + `</sheetData>`)
+	ntpl, err := compileXlsx(bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: nested}}}), DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ntpl.render(context.Background(), map[string]any{"a": true, "b": []any{}, "c": true}, l); problemOf2(err) != string(ProblemDepth) {
+		t.Errorf("an empty section before a nested one frees no depth: %v", err)
 	}
 	sh := tpl.sheets[0]
 	l = DefaultLimits()
@@ -336,3 +353,10 @@ func TestOutputBytesCountTheRows(t *testing.T) {
 }
 
 func jsonNum(s string) any { return json.Number(s) }
+
+func TestReferencesReachTheLastRow(t *testing.T) {
+	sheet := ws(`<sheetData>` + rowOf("1", istr("A1", "{{#a}}{{.}}"), istr("B1", "{{/a}}")) +
+		rowOf("2", `<c r="A2"><f>A1048575+SUM(B1048574:B1048575)</f></c>`) + `</sheetData>`)
+	got := filled(t, compileXlsx, bookFile(t, bookSpec{sheets: []xsheetSpec{{name: "S", xml: sheet}}}), map[string]any{"a": []any{"x", "y"}})["/xl/worksheets/sheet1.xml"]
+	contains(t, "sheet", got, `<f>A1048576+SUM(B1048575:B1048576)</f>`)
+}

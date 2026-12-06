@@ -152,9 +152,10 @@ func (x *xrender) rows(r *fref, cur *xsheet, path []pathElem) (*fref, bool) {
 		out.r1, out.r2 = row, row
 		return &out, true
 	}
-	a, ok1 := mapRow(ii, sh.root, r.r1, pickFirst, path)
-	z, ok2 := mapRow(ii, sh.root, r.r2, pickLast, path)
-	if !ok1 || !ok2 || a > z || a < 1 || z > maxRows {
+	// Only pickOne can fail to map: a range's ends map to the first and last rows around an empty repetition.
+	a, _ := mapRow(ii, sh.root, r.r1, pickFirst, path)
+	z, _ := mapRow(ii, sh.root, r.r2, pickLast, path)
+	if a > z || a < 1 || z > maxRows {
 		return nil, false
 	}
 	out.r1, out.r2 = a, z
