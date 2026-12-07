@@ -1,0 +1,39 @@
+{
+ "reference": {
+  "name": "xlsx-template",
+  "version": "1.4.7",
+  "runtime": "Node.js 24.21.0, pizzip 3.3.0",
+  "settings": "each template rewritten into its syntax first: a row whose first cell opens {{#list}} and whose last cell closes {{/list}} becomes ${table:list.field} cells, every other {{field}} becomes ${field}; substitute on every sheet; numbers in the data passed as numbers"
+ },
+ "cases": "fill-xlsx.json",
+ "entries": [
+  {
+   "note": "a row section repeats its rows; numbers and booleans keep their type, a string starting with = stays a string; formulas, merged cells, conditional formats, validations, names, the table and the other sheet follow the rows; the calculation chain goes",
+   "skip": "its table rows are single rows: a row section over several rows stays as written, so the case cannot be expressed"
+  },
+  {
+   "note": "zero items remove the rows; a range left without rows becomes #REF!",
+   "skip": "its table rows are single rows: a row section over several rows stays as written, so the case cannot be expressed"
+  },
+  {
+   "note": "row sections nest; a reference from a repetition stays in it, a range from outside covers all; a section inside one cell repeats text",
+   "skip": "it requires a shared-strings part (lib/index.js reads its relationship from the workbook) and fails on this workbook, which has none"
+  },
+  {
+   "note": "an image tag is not allowed in xlsx",
+   "skip": "it requires a shared-strings part (lib/index.js reads its relationship from the workbook) and fails on this workbook, which has none"
+  },
+  {
+   "note": "row sections must nest",
+   "skip": "it requires a shared-strings part (lib/index.js reads its relationship from the workbook) and fails on this workbook, which has none"
+  },
+  {
+   "note": "a row section never closed",
+   "skip": "it requires a shared-strings part (lib/index.js reads its relationship from the workbook) and fails on this workbook, which has none"
+  },
+  {
+   "note": "600 by 600 repetitions of three rows would pass the 1048576 rows of a sheet",
+   "skip": "it requires a shared-strings part (lib/index.js reads its relationship from the workbook) and fails on this workbook, which has none"
+  }
+ ]
+}
