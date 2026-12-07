@@ -25,7 +25,6 @@ type Candidate struct {
 	Footprint string
 	Prepare   func(c map[string]any) any
 	Run       func(in any) any
-	Same      bool
 }
 
 func (c Candidate) Input(k map[string]any) any {
@@ -45,19 +44,19 @@ type Part struct {
 var Parts = []Part{
 	{Name: "docx 模板填充", Check: checkFile, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-docx", Prepare: own.PrepareFill, Run: own.FillDocx},
-		{Name: "bobiverse/docxplate", Footprint: "docxplate", Prepare: docxplate.Prepare, Run: docxplate.Run, Same: true},
+		{Name: "bobiverse/docxplate", Prepare: docxplate.Prepare, Run: docxplate.Run},
 	}},
 	{Name: "xlsx 模板填充", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own-xlsx", Prepare: own.PrepareFill, Run: own.FillXlsx}}},
 	{Name: "xlsx 大数据流式写", Check: checkStream, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-stream", Prepare: own.PrepareFill, Run: own.FillXlsx},
-		{Name: "excelize", Footprint: "excelize", Prepare: excelize.Prepare, Run: excelize.Run, Same: true},
+		{Name: "excelize", Footprint: "excelize", Prepare: excelize.Prepare, Run: excelize.Run},
 	}},
 	{Name: "pptx 模板填充", Check: checkFile, Candidates: []Candidate{{Name: Own, Footprint: "own-pptx", Prepare: own.PrepareFill, Run: own.FillPptx}}},
 	{Name: "批量生成", Check: checkBatch, Candidates: []Candidate{{Name: Own, Footprint: "own-batch", Prepare: own.PrepareBatch, Run: own.Batch}}},
 	{Name: "文本模板沙箱渲染", Check: checkText, Candidates: []Candidate{
 		{Name: Own, Footprint: "own-text", Prepare: own.PrepareText, Run: own.RenderText},
-		{Name: "cbroglie/mustache", Footprint: "mustache", Prepare: mustache.Prepare, Run: mustache.Run, Same: true},
-		{Name: "go-mustache/mustache", Footprint: "gomustache", Prepare: gomustache.Prepare, Run: gomustache.Run, Same: true},
+		{Name: "cbroglie/mustache", Prepare: mustache.Prepare, Run: mustache.Run},
+		{Name: "go-mustache/mustache", Prepare: gomustache.Prepare, Run: gomustache.Run},
 	}},
 }
 
@@ -88,15 +87,18 @@ func (p Part) Cases(root string) ([]map[string]any, []string, error) {
 	return src.Read(p.Name, root)
 }
 
-func (p Part) BenchCandidates(cs []map[string]any, echo []string) []bench.Candidate {
-	out := make([]bench.Candidate, len(p.Candidates))
+func (p Part) BenchCandidates(cs []map[string]any) []bench.Candidate {
+	var out []bench.Candidate
 	for i, c := range p.Candidates {
-		out[i] = bench.Candidate{Calls: make([]func(), len(cs)), Pass: make([]bool, len(cs)), Same: c.Same}
+		if c.Footprint == "" {
+			continue
+		}
+		b := bench.Candidate{Index: i, Calls: make([]func(), len(cs))}
 		for j, k := range cs {
 			in := c.Input(k)
-			out[i].Calls[j] = func() { c.Run(in) }
-			out[i].Pass[j] = p.Passes(c, in, k, echo)
+			b.Calls[j] = func() { c.Run(in) }
 		}
+		out = append(out, b)
 	}
 	return out
 }

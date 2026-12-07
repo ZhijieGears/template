@@ -1,4 +1,2 @@
 # go test -cpuprofile and -c leave the test binary here; it must not be committed.
 *.test
-# Packages bench/native installs with npm ci.
-node_modules/

@@ -34,8 +34,8 @@ func TestEveryFootprintProgramStartsFromMeasure(t *testing.T) {
 			path, _ := strconv.Unquote(i.Path.Value)
 			imports = append(imports, path)
 		}
-		if !slices.Contains(imports, self) || slices.Contains(imports, "github.com/ZhijieGears/devkit/go/bench") {
-			t.Errorf("%s imports %v: a footprint program calls measure.Run, which brings the base every program shares (the Gear's gen, the cases), and not bench.Footprint itself", p, imports)
+		if !slices.Contains(imports, self) && !slices.Contains(imports, self+"/cheap") || slices.Contains(imports, "github.com/ZhijieGears/devkit/go/bench") {
+			t.Errorf("%s imports %v: a footprint program calls measure.Run (cheap.RunC for a candidate allocating through C), which brings the base every program shares (the Gear's gen, the cases), and not bench.Footprint itself", p, imports)
 		}
 	}
 }

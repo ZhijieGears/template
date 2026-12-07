@@ -2,15 +2,18 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
 	gearkit "github.com/ZhijieGears/gearkit/go"
 	"github.com/ZhijieGears/gearkit/go/datapack"
+	"github.com/ZhijieGears/gearkit/go/datapack/build"
 
 	"github.com/ZhijieGears/devkit/go/bench"
 
 	"github.com/ZhijieGears/template"
+	"github.com/ZhijieGears/template/data"
 )
 
 func main() {
@@ -38,5 +41,18 @@ func installed() (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	return dir, datapack.Install(dir, template.Manifest)
+	if err := datapack.Install(dir, template.Manifest); err != nil {
+		return "", err
+	}
+	m, err := datapack.ParseManifest(template.Manifest)
+	if err != nil {
+		return "", err
+	}
+	for _, p := range m.Provided {
+		csv := filepath.Join("..", "tests", "data", p.Name+".csv")
+		if err := build.Run(template.Manifest, data.Recipes(), []string{"csv", p.Name, csv, dir}, io.Discard); err != nil {
+			return "", fmt.Errorf("the table %s the project provides, from the sample rows %s: %w", p.Name, csv, err)
+		}
+	}
+	return dir, nil
 }
