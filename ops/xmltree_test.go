@@ -212,3 +212,41 @@ func TestUnwrapMovesChildrenIntoPlace(t *testing.T) {
 		t.Error("nil node is an element")
 	}
 }
+
+func TestOnlyAByteOrderMarkStartsUTF16(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		in, want []byte
+	}{
+		{"a little-endian mark alone", []byte{0xFF, 0xFE}, []byte{}},
+		{"0xFF without 0xFE after it", []byte{0xFF, 0x41}, []byte{0xFF, 0x41}},
+		{"0xFE without 0xFF after it", []byte{0xFE, 0x41}, []byte{0xFE, 0x41}},
+		{"one byte", []byte{0xFF}, []byte{0xFF}},
+	} {
+		if got := utf8XML(c.in); string(got) != string(c.want) {
+			t.Errorf("%s: utf8XML(% x) = % x, want % x", c.name, c.in, got, c.want)
+		}
+	}
+}
+
+func TestRemovingNoAttributeKeepsTheElementsBytes(t *testing.T) {
+	s := `<a x='1'  b="2"/>`
+	doc := mustParse(t, s)
+	if n := doc.Root().RemoveAttrs(func(Attr) bool { return false }); n != 0 {
+		t.Errorf("removed %d", n)
+	}
+	if got := string(doc.Bytes()); got != s {
+		t.Errorf("got %s, want %s", got, s)
+	}
+}
+
+func TestValPrefersTheQualifiedAttributeEvenWhenEmpty(t *testing.T) {
+	doc := mustParse(t, `<w:p xmlns:w="`+NsW+`"><w:b w:val="" val="1"/><w:i val="0"/></w:p>`)
+	r := doc.Root()
+	if v, ok := r.Val(NsW, "b"); !ok || v != "" {
+		t.Errorf("b: %q %v, want the empty w:val", v, ok)
+	}
+	if v, ok := r.Val(NsW, "i"); !ok || v != "0" {
+		t.Errorf("i: %q %v, want the unqualified val", v, ok)
+	}
+}

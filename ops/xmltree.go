@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"maps"
 	"strings"
 	"unicode/utf16"
 )
@@ -62,23 +63,20 @@ func ParseXML(b []byte) (*Node, error) {
 		prev = off
 		switch t := tok.(type) {
 		case xml.StartElement:
-			scope := scopes[len(scopes)-1]
+			scope, own := scopes[len(scopes)-1], false
 			for _, a := range t.Attr {
-				if a.Name.Space == "xmlns" || (a.Name.Space == "" && a.Name.Local == "xmlns") {
-					next := make(map[string]string, len(scope)+2)
-					for k, v := range scope {
-						next[k] = v
-					}
-					scope = next
-					break
+				var prefix string
+				switch {
+				case a.Name.Space == "xmlns":
+					prefix = a.Name.Local
+				case a.Name.Space == "" && a.Name.Local == "xmlns":
+				default:
+					continue
 				}
-			}
-			for _, a := range t.Attr {
-				if a.Name.Space == "xmlns" {
-					scope[a.Name.Local] = canonicalNS(a.Value)
-				} else if a.Name.Space == "" && a.Name.Local == "xmlns" {
-					scope[""] = canonicalNS(a.Value)
+				if !own {
+					scope, own = maps.Clone(scope), true
 				}
+				scope[prefix] = canonicalNS(a.Value)
 			}
 			scopes = append(scopes, scope)
 			n := &Node{
@@ -121,6 +119,7 @@ func utf8XML(b []byte) []byte {
 		return b
 	}
 	le := b[0] == 0xFF
+	// equivalent mutant: ARITHMETIC_BASE: len(b)/2 is only the capacity reserved for the code units; any other size gives the same slice after append.
 	u := make([]uint16, 0, len(b)/2)
 	for i := 2; i+1 < len(b); i += 2 {
 		if le {
@@ -260,8 +259,8 @@ func (n *Node) Val(space, local string) (string, bool) {
 	if c == nil {
 		return "", false
 	}
-	if v := c.Attr(space, "val"); v != "" || c.HasAttr(space, "val") {
-		return v, true
+	if c.HasAttr(space, "val") {
+		return c.Attr(space, "val"), true
 	}
 	return c.Attr("", "val"), true
 }
