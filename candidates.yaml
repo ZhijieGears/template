@@ -1,7 +1,7 @@
 # The record of launchpad docs/platform/gears.md section 2.3, in the fields of devkit's README (candidates.yaml).
 lang: go
 load:
-  all: {ns: [177922], mem: [11296]}
+  all: {ns: [142232], mem: [160]}
 functions:
   "docx 模板填充：占位、循环表格、条件段落、图片":
   - part: docx 模板填充
@@ -125,8 +125,8 @@ functions:
       sources: [pkg.go.dev, crates.io, PyPI, Maven Central, npm, GitHub, OSV, kb知识库]
     rewrite: {condition: flawed, why: '能打开模板再流式写的只有自己写的与在 excelize 上另写的那一层；excelize 那一层慢约 40%、分配多约 20%，xlsx-template 慢 6 倍多；只能从空白写的（rust_xlsxwriter、XlsxWriter）缺核心功能'}
     candidates:
-    - {own: true, lang: go, uses: [archive/zip、encoding/xml（Go 1.27.4 标准库）], cases: 1/1, ns: [81977735, 82340261], cpu: [108844308, 109350571], alloc: [52463533, 52463064], mem: [105568], chosen: true}
-    - {name: excelize, project: 'https://github.com/xuri/excelize', version: v2.11.1, lang: go, license: BSD-3-Clause, roles: [measured, reference], fit: {extras: 读写全部单元格、样式、图表、透视表, released: '2026-11-02', commits: 147, license_use: project, deploy: 进程内纯 Go, vulns: none}, out: slower, cases: 1/1, ns: [116209231, 116586172], cpu: [140661333, 140755667], alloc: [62823342, 62818801], mem: [858896], why: '同一个 20000 行的用例上它约 116 ms、CPU 141 ms、分配 62.8 MB、常驻 859 KB，自己写的约 82 ms、109 ms、52.5 MB、106 KB，两轮相差不到 1%；它没有模板语言，对比程序里行的重复、占位替换是在它的 StreamWriter 上另写的，选它等于自己写这一部分再多一层依赖'}
+    - {own: true, lang: go, uses: [archive/zip、encoding/xml（Go 1.27.4 标准库）], cases: 1/1, ns: [91444808, 91733492], cpu: [119188462, 119934000], alloc: [52463548, 52462904], mem: [99632], chosen: true}
+    - {name: excelize, project: 'https://github.com/xuri/excelize', version: v2.11.1, lang: go, license: BSD-3-Clause, roles: [measured, reference], fit: {extras: 读写全部单元格、样式、图表、透视表, released: '2026-11-02', commits: 147, license_use: project, deploy: 进程内纯 Go, vulns: none}, out: slower, cases: 1/1, ns: [130328162, 133326642], cpu: [157725000, 161158125], alloc: [62839738, 62825699], mem: [852184], why: '同一个 20000 行的用例上它约 116 ms、CPU 141 ms、分配 62.8 MB、常驻 859 KB，自己写的约 82 ms、109 ms、52.5 MB、106 KB，两轮相差不到 1%；它没有模板语言，对比程序里行的重复、占位替换是在它的 StreamWriter 上另写的，选它等于自己写这一部分再多一层依赖'}
     - {name: rust_xlsxwriter, project: 'https://github.com/jmcnamara/rust_xlsxwriter', version: 0.105.0, lang: rust, license: MIT OR Apache-2.0, fit: {extras: constant_memory 流式写、图表、表格, released: '2026-11-29', commits: 118, license_use: project, deploy: WASM 或单独的服务, vulns: none}, why: '只能从空白写，打不开模板：模板里的样式、条件格式、定义名等都要在代码里重建，不是模板填充（缺核心功能）'}
     - {name: XlsxWriter, project: 'https://github.com/jmcnamara/XlsxWriter', version: 3.3.5, lang: python, license: BSD-2-Clause, fit: {extras: constant_memory 流式写、图表, released: '2026-11-29', commits: 54, license_use: project, deploy: Python 子进程或服务, vulns: none}, why: '只能从空白写，打不开模板（同 rust_xlsxwriter）；与 rust_xlsxwriter 同一个作者、同一种设计'}
     - {name: Apache POI, project: 'https://github.com/apache/poi', version: 6.0.0, lang: java, license: Apache-2.0, fit: {extras: SXSSF 流式写、全部 Office 格式, released: '2026-10-22', commits: 828, license_use: project, deploy: 单独的 JVM 服务, vulns: none}, why: '没有模板语言，SXSSF 只能流式写新行，模板里已有的行之后的部分要自己挪；要单独起 JVM 服务；进程内同类的写法由 excelize 实测代表'}
