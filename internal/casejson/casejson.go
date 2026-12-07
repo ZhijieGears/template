@@ -111,4 +111,3 @@ func asJSON(v any) (any, error) {
 	var out any
 	return out, Decode(b, &out)
 }
-
